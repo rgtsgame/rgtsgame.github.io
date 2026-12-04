@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {
     getCamera, getClock, toggleHitboxes, getLoadedMeshes,
     spawnBulletTracer,
-    getRemotePlayerMeshes, findRemoteIdByObject
+    getRemotePlayerMeshes, findRemoteIdByObject, kickGun
 } from './renderer.js';
 import { soundManager, syncManager, isGameActive } from './main.js';
 
@@ -49,6 +49,14 @@ let weaponState = {
 let isReloading = false;
 let reloadStartTime = 0;
 let reloadDuration = 1800;
+
+let bobTimer = 0;
+const BOB_SPEED = 7;
+const BOB_AMOUNT = 0.08;
+
+let recoilPitch = 0;
+let recoilYaw = 0;
+const RECOIL_RECOVERY = 15;
 
 let shakeIntensity = 0;
 const SHAKE_DECAY = 15;
@@ -141,33 +149,12 @@ function buildMobileUI(canvas) {
     updateResponsiveFOV();
 }
 
-function isTouchOnUI(touch) {
-    if (!mobileUI) return false;
-    const el = document.elementFromPoint(touch.clientX, touch.clientY);
-    if (!el) return false;
-    return el.closest('#mobile-ui') !== null;
-}
-
-function updateJoystick(clientX, clientY, knob, radius) {
-    let dx = clientX - mobileState.joystickCenterX;
-    let dy = clientY - mobileState.joystickCenterY;
-    const dist = Math.hypot(dx, dy);
-    if (dist > radius) {
-        dx = (dx / dist) * radius;
-        dy = (dy / dist) * radius;
-    }
-    mobileState.moveX = dx / radius;
-    mobileState.moveY = dy / radius;
-    knob.style.left = `calc(50% + ${dx}px)`;
-    knob.style.top = `calc(50% + ${dy}px)`;
-}
-
 function tryStartSlide() {
     if (!localPlayer || !localPlayer.alive) return;
-    
+
     // ✅ ADD THIS LINE: Prevent sliding if not touching the ground
-    if (!localPlayer.onGround) return; 
-    
+    if (!localPlayer.onGround) return;
+
     if (slideCooldownTimer > 0) return;
     if (isSliding) return;
 
@@ -243,6 +230,9 @@ function shoot() {
     lastShootTime = now;
     shakeIntensity = 0.5;
 
+    recoilPitch += (weapon.damage / 100) * 0.15;
+    recoilYaw += (Math.random() - 0.5) * 0.05;
+
     if (!weapon.isMelee) {
         state.ammo--;
         import('./main.js').then(m => {
@@ -253,6 +243,16 @@ function shoot() {
 
     const randomPitch = 0.95 + Math.random() * 0.1;
     soundManager.play('shoot', weapon.isMelee ? 0.5 : 0.8, randomPitch);
+
+    kickGun(weapon.damage);
+
+    const crosshair = document.getElementById('crosshair-container');
+    if (crosshair) {
+        crosshair.style.setProperty('--spread', '12px'); // Expand
+        setTimeout(() => {
+            crosshair.style.setProperty('--spread', '4px'); // Shrink back
+        }, 100);
+    }
 
     const camera = getCamera();
     const shootRaycaster = new THREE.Raycaster();
@@ -407,15 +407,15 @@ function getPenetration(x, z, obb, buffer = PLAYER_RADIUS) {
         if (overlapX < overlapZ) {
             const pushDir = Math.sign(localX) || 1;
             // Rotate the push vector back to world space
-            return { 
-                pushX: Math.cos(obb.rotation.y) * overlapX * pushDir, 
-                pushZ: Math.sin(obb.rotation.y) * overlapX * pushDir 
+            return {
+                pushX: Math.cos(obb.rotation.y) * overlapX * pushDir,
+                pushZ: Math.sin(obb.rotation.y) * overlapX * pushDir
             };
         } else {
             const pushDir = Math.sign(localZ) || 1;
-            return { 
-                pushX: -Math.sin(obb.rotation.y) * overlapZ * pushDir, 
-                pushZ: Math.cos(obb.rotation.y) * overlapZ * pushDir 
+            return {
+                pushX: -Math.sin(obb.rotation.y) * overlapZ * pushDir,
+                pushZ: Math.cos(obb.rotation.y) * overlapZ * pushDir
             };
         }
     }
@@ -429,7 +429,7 @@ function resolveCollisions(x, y, z, isGrounded, buffer = PLAYER_RADIUS) {
 
     const checkHeight = y + (PLAYER_HEIGHT / 2);
     const playerCenter = new THREE.Vector3(finalX, checkHeight, finalZ);
-    
+
     // Directions to check for walls
     const directions = [
         new THREE.Vector3(1, 0, 0),
@@ -439,7 +439,7 @@ function resolveCollisions(x, y, z, isGrounded, buffer = PLAYER_RADIUS) {
     ];
 
     const collisionRay = new THREE.Raycaster();
-    collisionRay.far = buffer + 0.1; 
+    collisionRay.far = buffer + 0.1;
 
     // Loop through all colliders
     for (const c of colliders) {
@@ -447,12 +447,12 @@ function resolveCollisions(x, y, z, isGrounded, buffer = PLAYER_RADIUS) {
 
         const feetY = y;
         const headY = y + PLAYER_HEIGHT;
-        
+
         // Vertical check
         if (headY > c.position.y - c.halfSize.y && feetY < c.position.y + c.halfSize.y) {
-            
+
             const topOfBox = c.position.y + c.halfSize.y;
-            
+
             // STEP UP LOGIC
             if (topOfBox <= feetY + STEP_HEIGHT) {
                 // ✅ Only step up if grounded and we are close to the wall
@@ -470,16 +470,16 @@ function resolveCollisions(x, y, z, isGrounded, buffer = PLAYER_RADIUS) {
             for (const dir of directions) {
                 collisionRay.set(playerCenter, dir);
                 const intersects = collisionRay.intersectObject(c.mesh, false);
-                
+
                 if (intersects.length > 0) {
                     const hit = intersects[0];
                     const pushDist = buffer - hit.distance;
-                    
+
                     if (pushDist > 0) {
                         // Get the exact normal of the wall we hit
                         let normal = hit.face.normal.clone();
                         normal.transformDirection(c.mesh.matrixWorld);
-                        
+
                         // Flatten the normal to ignore Y axis (up/down slopes)
                         normal.y = 0;
                         normal.normalize();
@@ -669,6 +669,11 @@ export function updateGame() {
 
     localPlayer.position.y = nextY;
 
+    // --- 1. RECOIL RECOVERY ---
+    recoilPitch -= recoilPitch * RECOIL_RECOVERY * dt;
+    recoilYaw -= recoilYaw * RECOIL_RECOVERY * dt;
+
+    // --- 2. SCREEN SHAKE DECAY ---
     if (shakeIntensity > 0) {
         shakeIntensity -= SHAKE_DECAY * dt;
         if (shakeIntensity < 0) shakeIntensity = 0;
@@ -677,22 +682,51 @@ export function updateGame() {
     const shakeX = (Math.random() - 0.5) * SHAKE_STRENGTH * shakeIntensity;
     const shakeY = (Math.random() - 0.5) * SHAKE_STRENGTH * shakeIntensity;
     const shakeZ = (Math.random() - 0.5) * SHAKE_STRENGTH * shakeIntensity;
-
     const shakePitch = (Math.random() - 0.5) * 0.1 * shakeIntensity;
     const shakeYaw = (Math.random() - 0.5) * 0.1 * shakeIntensity;
 
+    const isMoving = Math.hypot(moveX, moveZ) > 0.01 && localPlayer.onGround;
+
+    let bobY = 0;
+    let bobX = 0;
+
+    if (isMoving) {
+        // Advance the timer. 
+        // 1 full cycle = 2 footsteps (left foot, right foot)
+        bobTimer += dt * BOB_SPEED;
+
+        // Use absolute sine to create a sharp "bounce" when the foot hits the ground
+        // Math.abs(Math.sin(x)) creates a bouncy curve instead of a smooth wave
+        const stepCurveY = Math.abs(Math.sin(bobTimer));
+
+        // Only move down. Real FPS games dip the camera on footsteps, not raise it.
+        bobY = -(stepCurveY * BOB_AMOUNT);
+
+        // Side-to-side sway is very subtle
+        bobX = Math.sin(bobTimer * 0.5) * (BOB_AMOUNT * 0.3);
+    } else {
+        bobTimer = 0;
+    }
+
+    // --- 4. SLIDING EYE OFFSET ---
     const targetEyeOffset = isSliding ? (SLIDE_HEIGHT - PLAYER_HEIGHT) : 0;
     if (localPlayer._eyeOffset === undefined) localPlayer._eyeOffset = 0;
     localPlayer._eyeOffset += (targetEyeOffset - localPlayer._eyeOffset) * Math.min(1, dt * 18);
 
+    // --- 5. APPLY EVERYTHING TO THE CAMERA ---
     camera.position.copy(localPlayer.position);
-    camera.position.x += shakeX;
-    camera.position.y += shakeY + localPlayer._eyeOffset;
+
+    // Apply Bobbing + Shake + Slide
+    camera.position.x += bobX + shakeX;
+    camera.position.y += bobY + shakeY + localPlayer._eyeOffset;
     camera.position.z += shakeZ;
 
+    // Apply Rotations (Mouse look + Recoil + Shake)
+    // NO BOB ROLL! The horizon stays flat.
     camera.rotation.order = 'YXZ';
-    camera.rotation.y = yaw + shakeYaw;
-    camera.rotation.x = pitch + shakePitch;
+    camera.rotation.y = yaw + recoilYaw + shakeYaw;
+    camera.rotation.x = pitch + recoilPitch + shakePitch;
+    // camera.rotation.z = 0; // We removed this entirely
 }
 
 function updateSlideButtonState() {

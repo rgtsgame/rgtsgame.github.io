@@ -261,7 +261,7 @@ export class SyncManager {
         const pingDisplay = document.getElementById('ping-display');
         if (pingDisplay) {
             pingDisplay.innerText = `Ping: ${this.currentPing}ms`;
-            pingDisplay.style.color = this.currentPing < 100 ? '#4CAF50' : '#F44336';
+            pingDisplay.style.color = this.currentPing < 100 ? '#65ef69' : '#f14e42';
         }
     }
 

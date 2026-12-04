@@ -264,7 +264,7 @@ export const loadingOverlay = document.getElementById('loading-overlay');
 export const loadingText = document.getElementById('loading-text');
 const menuContainer = document.getElementById('menu-container');
 const playBtn = document.getElementById('btn-play');
-const crosshair = document.getElementById('crosshair');
+const crosshair = document.getElementById('crosshair-container');
 const serverStatusText = document.querySelector('.server-status h2');
 const canvas = document.getElementById('game-canvas');
 

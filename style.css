@@ -27,17 +27,108 @@ body {
     height: 100%;
 }
 
-#crosshair {
-    position: fixed;
+#crosshair-container {
+    position: absolute;
     top: 50%;
     left: 50%;
-    width: 6px;
-    height: 6px;
-    background: #fff;
-    border-radius: 50%;
     transform: translate(-50%, -50%);
     pointer-events: none;
-    z-index: 10;
+    /* The gap between the crosshair lines. Changed by JS */
+    --spread: 4px;
+}
+
+.ch-line {
+    position: absolute;
+    background-color: #fff;
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.8);
+    transition: all 0.1s ease-out;
+}
+
+/* Vertical lines */
+.ch-top,
+.ch-bottom {
+    width: 2px;
+    height: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.ch-top {
+    bottom: var(--spread);
+}
+
+.ch-bottom {
+    top: var(--spread);
+}
+
+/* Horizontal lines */
+.ch-left,
+.ch-right {
+    height: 2px;
+    width: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.ch-left {
+    right: var(--spread);
+}
+
+.ch-right {
+    left: var(--spread);
+}
+
+/* Hitmarker */
+#hitmarker {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform 0.1s ease-out;
+    opacity: 0;
+}
+
+#hitmarker.show {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+}
+
+.hm-line {
+    position: absolute;
+    width: 2px;
+    height: 8px;
+    background-color: #fff;
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.8);
+}
+
+.hm-1 {
+    top: 0;
+    left: 0;
+    transform: rotate(-45deg);
+    transform-origin: top left;
+}
+
+.hm-2 {
+    top: 0;
+    right: 0;
+    transform: rotate(45deg);
+    transform-origin: top right;
+}
+
+.hm-3 {
+    bottom: 0;
+    left: 0;
+    transform: rotate(45deg);
+    transform-origin: bottom left;
+}
+
+.hm-4 {
+    bottom: 0;
+    right: 0;
+    transform: rotate(-45deg);
+    transform-origin: bottom right;
 }
 
 #menu-container {
@@ -791,4 +882,16 @@ button {
 
 #username-input::placeholder {
     color: rgba(255, 255, 255, 0.3);
+}
+
+#ping-display {
+    font-family: monospace;
+    position: fixed;
+    top: 5px;
+    left: 5px;
+    font-size: 15px;
+    background-color: rgba(0, 0, 0, 0.394);
+    border-radius: 5px;
+    padding: 5px 10px;
+    color: white;
 }

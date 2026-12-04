@@ -1,9 +1,17 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 let scene, camera, renderer, clock;
 let gunModel;
 let debugHitboxesGroup = null;
 let loadedMeshes = [];
+let composer = null;
+let uiScene, uiCamera;
+let gunRecoilPos = new THREE.Vector3(0, 0, 0);
+let gunRecoilRot = new THREE.Vector3(0, 0, 0);
 
 const bulletHoleTexture = new THREE.TextureLoader().load('bullet_hole.png');
 const bulletHoles = [];
@@ -13,6 +21,8 @@ const PLAYER_HEIGHT = 1.7;
 
 export let gunModels = {};
 export let setViewWeapon = () => { };
+
+const NO_BLOOM_LAYER = 1;
 
 const remotePlayers = new Map();
 
@@ -58,6 +68,9 @@ function makeNameTagSprite(name) {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
     sprite.scale.set(2, 0.5, 1);
     sprite.position.set(0, 2.2, 0);
+
+    sprite.layers.set(NO_BLOOM_LAYER);
+
     return sprite;
 }
 
@@ -68,13 +81,31 @@ export function initRenderer(canvas) {
     scene.fog = new THREE.Fog(skyColor, 30, 120);
 
     camera = new THREE.PerspectiveCamera(90, innerWidth / innerHeight, 0.1, 1000);
+    camera.layers.enable(NO_BLOOM_LAYER);
     scene.add(camera);
+
+    uiScene = new THREE.Scene();
+    uiCamera = new THREE.PerspectiveCamera(90, innerWidth / innerHeight, 0.1, 1000);
 
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setSize(innerWidth, innerHeight);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const renderScene = new RenderPass(scene, camera);
+
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.5, 0.4, 0.85);
+
+    bloomPass.renderToScreen = false;
+
+    composer = new EffectComposer(renderer);
+    composer.addPass(renderScene);
+    composer.addPass(bloomPass);
+
+    // OutputPass handles color space conversion and tone mapping
+    const outputPass = new OutputPass();
+    composer.addPass(outputPass);
 
     clock = new THREE.Clock();
 
@@ -104,6 +135,13 @@ export function initRenderer(canvas) {
         camera.aspect = innerWidth / innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(innerWidth, innerHeight);
+        if (composer) {
+            composer.setSize(innerWidth, innerHeight);
+        }
+        if (uiCamera) {
+            uiCamera.aspect = innerWidth / innerHeight;
+            uiCamera.updateProjectionMatrix();
+        }
     });
 }
 
@@ -487,13 +525,14 @@ export function spawnRemotePlayer(id, name = 'player') {
     group.add(armR);
 
     const nameTag = makeNameTagSprite(name);
-    group.add(nameTag);
 
     scene.add(group);
 
     const healthBar = makeHealthBar();
     healthBar.group.position.set(0, 0, 0);
-    scene.add(healthBar.group);
+
+    uiScene.add(nameTag);
+    uiScene.add(healthBar.group);
 
     // ✅ NEW: Clone the actual 3D models
     const weaponGroup = new THREE.Group();
@@ -581,6 +620,7 @@ function makeHealthBar() {
     const group = new THREE.Group();
     group.add(bg);
     group.add(fill);
+    group.layers.set(NO_BLOOM_LAYER);
 
     return {
         group,
@@ -626,10 +666,21 @@ export function updateRemotePlayers(dt) {
 
     remotePlayers.forEach(rp => {
         if (!rp.alive) {
+            // NEW: Animate the fall
+            if (rp.mesh.userData.targetRotX !== undefined) {
+                rp.mesh.rotation.x += (rp.mesh.userData.targetRotX - rp.mesh.rotation.x) * 10 * dt;
+            }
+            if (rp.mesh.userData.targetY !== undefined) {
+                rp.mesh.position.y += (rp.mesh.userData.targetY - rp.mesh.position.y) * 10 * dt;
+            }
+
             rp.healthBar.group.visible = false;
-            return;
+            rp.nameTag.visible = false;
+            return; // Skip normal movement updates
         }
+
         rp.healthBar.group.visible = true;
+        rp.nameTag.visible = true;
 
         rp.mesh.position.lerp(rp.targetPos, lerp);
 
@@ -638,13 +689,20 @@ export function updateRemotePlayers(dt) {
         while (dy < -Math.PI) dy += Math.PI * 2;
         rp.mesh.rotation.y += dy * lerp;
 
+        // Update UI positions independently
+        rp.nameTag.position.set(
+            rp.mesh.position.x,
+            rp.mesh.position.y + 2.2,
+            rp.mesh.position.z
+        );
+
         rp.healthBar.group.position.set(
             rp.mesh.position.x,
             rp.mesh.position.y + 2.5,
             rp.mesh.position.z
         );
-        if (cam) {
-            rp.healthBar.group.quaternion.copy(cam.quaternion);
+        if (camera) {
+            rp.healthBar.group.quaternion.copy(camera.quaternion);
         }
     });
 }
@@ -661,8 +719,13 @@ export function hideRemotePlayer(id) {
     const rp = remotePlayers.get(id);
     if (!rp) return;
     rp.alive = false;
-    rp.mesh.visible = false;
     if (rp.healthBar) rp.healthBar.group.visible = false;
+
+    // NEW: Set the animation targets for falling over
+    rp.mesh.userData.targetRotX = -Math.PI / 2; // Fall backwards
+    rp.mesh.userData.targetY = 0.2;             // Sink slightly into the ground
+
+    // We do NOT set rp.mesh.visible = false; immediately, so we can see the fall animation.
 }
 
 export function showRemotePlayer(id, x, y, z) {
@@ -674,7 +737,12 @@ export function showRemotePlayer(id, x, y, z) {
     rp.targetPos.set(x, y - PLAYER_HEIGHT, z);
     rp.targetHealth = 100;
     rp.healthBar?.setHealth(100);
-    rp.healthBar.group.visible = true;
+    if (rp.healthBar) rp.healthBar.group.visible = true;
+
+    // NEW: Reset the animation targets
+    rp.mesh.rotation.x = 0;
+    rp.mesh.userData.targetRotX = 0;
+    rp.mesh.userData.targetY = 0;
 }
 
 export function getRemotePlayerMeshes() {
@@ -751,7 +819,7 @@ export async function loadMap(url) {
         const color = p.type === 'health' ? 0xff0000 : 0xffff00;
         const mesh = new THREE.Mesh(
             new THREE.SphereGeometry(0.4, 16, 16),
-            new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 0.8 })
+            new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 0.5 })
         );
         const glow = new THREE.PointLight(color, 1, 3);
         mesh.position.set(p.position[0], p.position[1], p.position[2]);
@@ -797,8 +865,8 @@ export function toggleHitboxes(colliders) {
 
         // Draw the REAL Oriented Bounding Box (OBB)
         const geo = new THREE.BoxGeometry(
-            c.halfSize.x * 2, 
-            c.halfSize.y * 2, 
+            c.halfSize.x * 2,
+            c.halfSize.y * 2,
             c.halfSize.z * 2
         );
         const edges = new THREE.EdgesGeometry(geo);
@@ -825,8 +893,11 @@ export function setReloadState(active, progress = 0) {
 }
 
 export function updateViewModel(time, isMoving) {
-    if (!gunModel) return;
+    // Find whichever gun is currently visible
+    const activeGun = Object.values(gunModels).find(m => m.visible);
+    if (!activeGun) return;
 
+    // Default resting position
     let targetX = 0.25;
     let targetY = -0.2;
     let targetZ = -0.5;
@@ -834,45 +905,64 @@ export function updateViewModel(time, isMoving) {
     let targetRotY = -0.05;
     let targetRotZ = 0;
 
+    // Walk Bobbing
     if (isMoving) {
-        targetX += Math.sin(time * 10) * 0.01;
-        targetY += Math.cos(time * 20) * 0.01;
+        targetX += Math.sin(time * 10) * 0.015;
+        targetY += Math.cos(time * 20) * 0.015;
     }
 
+    // Reload Animation
     if (reloadState.active) {
         const t = reloadState.progress;
-
-        let dip = 0;
-        let tilt = 0;
-        let shake = 0;
-
+        let dip = 0, tilt = 0, shake = 0;
         if (t < 0.3) {
             const p = t / 0.3;
-            dip = easeOutCubic(p) * 0.4;
-            tilt = easeOutCubic(p) * 0.9;
+            dip = easeOutCubic(p) * 0.4; tilt = easeOutCubic(p) * 0.9;
         } else if (t < 0.7) {
-            dip = 0.4;
-            tilt = 0.9;
-            const shakePhase = (t - 0.3) / 0.4;
-            shake = Math.sin(shakePhase * Math.PI * 6) * 0.04;
+            dip = 0.4; tilt = 0.9;
+            shake = Math.sin(((t - 0.3) / 0.4) * Math.PI * 6) * 0.04;
         } else {
             const p = (t - 0.7) / 0.3;
-            dip = (1 - easeInCubic(p)) * 0.4;
-            tilt = (1 - easeInCubic(p)) * 0.9;
+            dip = (1 - easeInCubic(p)) * 0.4; tilt = (1 - easeInCubic(p)) * 0.9;
         }
-
-        targetY -= dip;
-        targetRotZ = tilt;
-        targetX += shake;
+        targetY -= dip; targetRotZ = tilt; targetX += shake;
     }
 
+    // --- APPLY RECOIL & RECOVERY ---
+    // Smoothly return the recoil values to 0
+    const recoverySpeed = 10;
+    gunRecoilPos.lerp(new THREE.Vector3(0, 0, 0), recoverySpeed * 0.016);
+    gunRecoilRot.lerp(new THREE.Vector3(0, 0, 0), recoverySpeed * 0.016);
+
+    // Add recoil to targets
+    targetX += gunRecoilPos.x;
+    targetY += gunRecoilPos.y;
+    targetZ += gunRecoilPos.z;
+    targetRotX += gunRecoilRot.x;
+    targetRotY += gunRecoilRot.y;
+    targetRotZ += gunRecoilRot.z;
+
+    // Apply to the active gun
     const lerp = 0.25;
-    gunModel.position.x += (targetX - gunModel.position.x) * lerp;
-    gunModel.position.y += (targetY - gunModel.position.y) * lerp;
-    gunModel.position.z += (targetZ - gunModel.position.z) * lerp;
-    gunModel.rotation.x += (targetRotX - gunModel.rotation.x) * lerp;
-    gunModel.rotation.y += (targetRotY - gunModel.rotation.y) * lerp;
-    gunModel.rotation.z += (targetRotZ - gunModel.rotation.z) * lerp;
+    activeGun.position.x += (targetX - activeGun.position.x) * lerp;
+    activeGun.position.y += (targetY - activeGun.position.y) * lerp;
+    activeGun.position.z += (targetZ - activeGun.position.z) * lerp;
+    activeGun.rotation.x += (targetRotX - activeGun.rotation.x) * lerp;
+    activeGun.rotation.y += (targetRotY - activeGun.rotation.y) * lerp;
+    activeGun.rotation.z += (targetRotZ - activeGun.rotation.z) * lerp;
+}
+
+export function kickGun(damage) {
+    // The heavier the damage, the harder the kick
+    const force = (damage / 25) * 0.05; 
+    
+    // Kick it backwards (Z) and up (Y), and tilt it up (X)
+    gunRecoilPos.z += force; 
+    gunRecoilPos.y += force * 0.5;
+    gunRecoilRot.x += force * 2.0; 
+    
+    // Slight random horizontal shake
+    gunRecoilRot.y += (Math.random() - 0.5) * force;
 }
 
 function easeOutCubic(t) {
@@ -897,7 +987,7 @@ export function spawnBulletTracer(startPos, endPos, hitNormal, isHit, hitPoint, 
 
     if (isLocalShot) {
         if (!muzzleFlash) {
-            muzzleFlash = new THREE.PointLight(0xffaa00, 5, 5);
+            muzzleFlash = new THREE.PointLight(0xffaa00, 15, 10);
             muzzleFlash.position.set(0.25, -0.2, -0.8);
             getCamera().add(muzzleFlash);
         }
@@ -973,5 +1063,14 @@ export function getClock() { return clock; }
 
 export function render() {
     cleanupTracers();
-    renderer.render(scene, camera);
+    if (composer) {
+        composer.render();
+
+        renderer.autoClear = false;
+        renderer.clearDepth();
+        renderer.render(uiScene, camera);
+        renderer.autoClear = true;
+    } else {
+        renderer.render(scene, camera);
+    }
 }
