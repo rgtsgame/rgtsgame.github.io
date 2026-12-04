@@ -32,7 +32,7 @@ export class SyncManager {
                 console.error("Could not find server URL.");
                 return null;
             }
-            this.serverUrl = `wss://${data.ws_url}/ws`;
+            this.serverUrl = `wss://${data.ws_url}/game/gunwar`;
             return this.serverUrl;
         } catch (err) {
             console.error("Supabase Error:", err);
