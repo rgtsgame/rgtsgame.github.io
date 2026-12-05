@@ -426,10 +426,55 @@ function createGun() {
     knife.rotation.set(0.15, -0.30, 0.10);
     models.knife = knife;
 
+    const mp5 = new THREE.Group();
+    const mp5Body = mesh(rbox(0.06, 0.08, 0.3, 0.005, 3), darkPolyMat, 0, 0, 0);
+    mp5.add(mp5Body);
+    const mp5Barrel = mesh(cylZ(0.015, 0.015, 0.15, 12), metalMat, 0, 0.01, -0.2);
+    mp5.add(mp5Barrel);
+    const mp5Mag = mesh(rbox(0.04, 0.15, 0.05, 0.005, 2), darkPolyMat, 0, -0.1, 0);
+    mp5Mag.rotation.x = 0.1;
+    mp5.add(mp5Mag);
+    const mp5Stock = mesh(rbox(0.04, 0.05, 0.15, 0.005, 2), metalMat, 0, -0.02, 0.2);
+    mp5.add(mp5Stock);
+    mp5.position.set(0.22, -0.19, -0.42);
+    models.mp5 = mp5;
+
+    // --- SHOTGUN (SPAS-12) ---
+    const shotgun = new THREE.Group();
+    const sgBody = mesh(rbox(0.07, 0.08, 0.35, 0.005, 3), metalMat, 0, 0, 0);
+    shotgun.add(sgBody);
+    const sgBarrel = mesh(cylZ(0.02, 0.02, 0.4, 12), metalMat, 0, 0.02, -0.35);
+    shotgun.add(sgBarrel);
+    const sgPump = mesh(rbox(0.06, 0.06, 0.15, 0.01, 2), darkPolyMat, 0, -0.02, -0.25);
+    shotgun.add(sgPump);
+    const sgStock = mesh(rbox(0.05, 0.08, 0.2, 0.01, 2), woodMat, 0, -0.02, 0.25);
+    shotgun.add(sgStock);
+    shotgun.position.set(0.22, -0.19, -0.42);
+    models.shotgun = shotgun;
+
+    // --- SNIPER (AWP) ---
+    const sniper = new THREE.Group();
+    const snBody = mesh(rbox(0.05, 0.07, 0.45, 0.005, 3), new THREE.MeshStandardMaterial({ color: 0x2e4a1e }), 0, 0, 0);
+    sniper.add(snBody);
+    const snBarrel = mesh(cylZ(0.015, 0.015, 0.6, 12), metalMat, 0, 0.01, -0.5);
+    sniper.add(snBarrel);
+    const snScope = mesh(cylZ(0.03, 0.03, 0.2, 12), darkPolyMat, 0, 0.08, 0);
+    sniper.add(snScope);
+    const snStock = mesh(rbox(0.05, 0.08, 0.25, 0.01, 2), new THREE.MeshStandardMaterial({ color: 0x2e4a1e }), 0, -0.02, 0.3);
+    sniper.add(snStock);
+    sniper.position.set(0.22, -0.19, -0.42);
+    models.sniper = sniper;
+
     camera.add(models.ak47);
     camera.add(models.pistol);
     camera.add(models.knife);
+    camera.add(models.mp5);
+    camera.add(models.shotgun);
+    camera.add(models.sniper);
 
+    models.mp5.visible = false;
+    models.shotgun.visible = false;
+    models.sniper.visible = false;
     models.ak47.visible = true;
     models.pistol.visible = false;
     models.knife.visible = false;
@@ -546,9 +591,27 @@ export function spawnRemotePlayer(id, name = 'player') {
 
     if (gunModels.ak47) {
         const ak = gunModels.ak47.clone();
-        ak.position.set(0, 0, 0); // Reset local position
-        ak.rotation.set(0, 0, 0); // Reset local rotation
+        ak.position.set(0, 0, 0);
+        ak.rotation.set(0, 0, 0);
         weaponGroup.add(ak);
+    }
+    if (gunModels.mp5) {
+        const mp5 = gunModels.mp5.clone();
+        mp5.position.set(0, 0, 0);
+        mp5.rotation.set(0, 0, 0);
+        weaponGroup.add(mp5);
+    }
+    if (gunModels.shotgun) {
+        const sg = gunModels.shotgun.clone();
+        sg.position.set(0, 0, 0);
+        sg.rotation.set(0, 0, 0);
+        weaponGroup.add(sg);
+    }
+    if (gunModels.sniper) {
+        const sn = gunModels.sniper.clone();
+        sn.position.set(0, 0, 0);
+        sn.rotation.set(0, 0, 0);
+        weaponGroup.add(sn);
     }
     if (gunModels.pistol) {
         const p = gunModels.pistol.clone();
@@ -562,6 +625,9 @@ export function spawnRemotePlayer(id, name = 'player') {
         k.rotation.set(0, 0, 0);
         weaponGroup.add(k);
     }
+
+    // Hide all by default
+    weaponGroup.children.forEach(c => c.visible = false);
 
     // By default, show the AK-47, hide the others
     if (weaponGroup.children[0]) weaponGroup.children[0].visible = true;
@@ -595,16 +661,21 @@ export function setRemotePlayerWeapon(id, weaponKey) {
     const rp = remotePlayers.get(id);
     if (!rp || !rp.weaponGroup) return;
 
-    // The weaponGroup children are added in this order: [ak47, pistol, knife]
-    // based on how we pushed them in spawnRemotePlayer
     const children = rp.weaponGroup.children;
-    if (children.length < 3) return;
+    // The order is: [ak47, mp5, shotgun, sniper, pistol, knife]
+    const weaponMap = {
+        'ak47': 0,
+        'mp5': 1,
+        'shotgun': 2,
+        'sniper': 3,
+        'pistol': 4,
+        'knife': 5
+    };
 
     children.forEach(c => c.visible = false);
 
-    if (weaponKey === 'ak47' && children[0]) children[0].visible = true;
-    if (weaponKey === 'pistol' && children[1]) children[1].visible = true;
-    if (weaponKey === 'knife' && children[2]) children[2].visible = true;
+    const index = weaponMap[weaponKey];
+    if (children[index]) children[index].visible = true;
 }
 
 function makeHealthBar() {
@@ -646,17 +717,27 @@ export function removeRemotePlayer(id) {
     const rp = remotePlayers.get(id);
     if (!rp) return;
 
+    // 1. Remove the 3D body from the main scene
     scene.remove(rp.mesh);
     rp.mesh.traverse(obj => {
         if (obj.geometry) obj.geometry.dispose();
         if (obj.material) obj.material.dispose();
     });
 
+    // 2. Remove the Name Tag from the UI scene
+    if (rp.nameTag) {
+        uiScene.remove(rp.nameTag);
+        if (rp.nameTag.material.map) rp.nameTag.material.map.dispose();
+        if (rp.nameTag.material) rp.nameTag.material.dispose();
+    }
+
+    // 3. Remove the Health Bar from the UI scene
     if (rp.healthBar) {
-        scene.remove(rp.healthBar.group);
+        uiScene.remove(rp.healthBar.group);
         rp.healthBar.dispose();
     }
 
+    // 4. Delete from memory
     remotePlayers.delete(id);
 }
 
@@ -954,13 +1035,13 @@ export function updateViewModel(time, isMoving) {
 
 export function kickGun(damage) {
     // The heavier the damage, the harder the kick
-    const force = (damage / 25) * 0.05; 
-    
+    const force = (damage / 25) * 0.05;
+
     // Kick it backwards (Z) and up (Y), and tilt it up (X)
-    gunRecoilPos.z += force; 
+    gunRecoilPos.z += force;
     gunRecoilPos.y += force * 0.5;
-    gunRecoilRot.x += force * 2.0; 
-    
+    gunRecoilRot.x += force * 2.0;
+
     // Slight random horizontal shake
     gunRecoilRot.y += (Math.random() - 0.5) * force;
 }

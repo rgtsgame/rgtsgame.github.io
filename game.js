@@ -34,14 +34,20 @@ const slideDir = new THREE.Vector3();
 let lastShootTime = 0;
 let isMouseDown = false;
 const WEAPONS = {
-    ak47: { name: 'AK-47', damage: 25, fireRate: 150, range: 100, maxAmmo: 30, maxReserve: 90, reloadTime: 1800, isMelee: false },
-    pistol: { name: 'Pistol', damage: 34, fireRate: 300, range: 50, maxAmmo: 12, maxReserve: 48, reloadTime: 1200, isMelee: false },
-    knife: { name: 'Knife', damage: 100, fireRate: 500, range: 2.5, maxAmmo: Infinity, maxReserve: Infinity, reloadTime: 0, isMelee: true },
+    ak47: { name: 'AK-47', damage: 15, fireRate: 100, range: 100, maxAmmo: 30, maxReserve: 1000, reloadTime: 1800, isMelee: false, isAuto: true, pellets: 1 },
+    pistol: { name: 'Pistol', damage: 20, fireRate: 300, range: 50, maxAmmo: 12, maxReserve: 100, reloadTime: 1200, isMelee: false, isAuto: false, pellets: 1 },
+    mp5: { name: 'MP5', damage: 28, fireRate: 76, range: 60, maxAmmo: 35, maxReserve: 105, reloadTime: 1500, isMelee: false, isAuto: true, pellets: 1 },
+    shotgun: { name: 'SPAS-12', damage: 12, fireRate: 800, range: 30, maxAmmo: 6, maxReserve: 24, reloadTime: 2500, isMelee: false, isAuto: false, pellets: 8 },
+    sniper: { name: 'AWP', damage: 100, fireRate: 1500, range: 300, maxAmmo: 5, maxReserve: 15, reloadTime: 3000, isMelee: false, isAuto: false, pellets: 1 },
+    knife: { name: 'Knife', damage: 500, fireRate: 500, range: 6, maxAmmo: Infinity, maxReserve: Infinity, reloadTime: 0, isMelee: true, isAuto: false },
 };
 
 let currentWeaponKey = 'ak47';
 let weaponState = {
     ak47: { ammo: 30, reserve: 90 },
+    mp5: { ammo: 35, reserve: 105 },
+    shotgun: { ammo: 6, reserve: 24 },
+    sniper: { ammo: 5, reserve: 15 },
     pistol: { ammo: 12, reserve: 48 },
     knife: { ammo: Infinity, reserve: Infinity },
 };
@@ -97,9 +103,12 @@ export function initInput(canvas) {
         if (e.code === 'KeyH') toggleHitboxes(colliders);
         if (e.code === 'KeyC') tryStartSlide();
         if (e.code === 'KeyR') reload();
-        if (e.code === 'Digit1') switchWeapon(1);
-        if (e.code === 'Digit2') switchWeapon(2);
-        if (e.code === 'Digit3') switchWeapon(3);
+        if (e.code === 'Digit1') switchWeapon(1); // AK-47
+        if (e.code === 'Digit2') switchWeapon(2); // MP5
+        if (e.code === 'Digit3') switchWeapon(3); // Shotgun
+        if (e.code === 'Digit4') switchWeapon(4); // Sniper
+        if (e.code === 'Digit5') switchWeapon(5); // Pistol
+        if (e.code === 'Digit6') switchWeapon(6); // Knife
     });
     addEventListener('keyup', (e) => keys[e.code] = false);
 
@@ -230,21 +239,25 @@ function shoot() {
     lastShootTime = now;
     shakeIntensity = 0.5;
 
-    recoilPitch += (weapon.damage / 100) * 0.15;
-    recoilYaw += (Math.random() - 0.5) * 0.05;
-
     if (!weapon.isMelee) {
         state.ammo--;
         import('./main.js').then(m => {
             m.hud?.setAmmo(state.ammo, weapon.maxAmmo, state.reserve);
             if (state.ammo === 0) m.hud?.showAmmoWarning?.();
         });
+
+        // --- RECOIL & SHAKE ---
+        recoilPitch += (weapon.damage / 100) * 0.15;
+        recoilYaw += (Math.random() - 0.5) * 0.05;
+
+        const randomPitch = 0.95 + Math.random() * 0.1;
+        soundManager.play('shoot', weapon.isMelee ? 0.5 : 0.8, randomPitch);
+
+        kickGun(weapon.damage);
+    } else {
+        // Melee sound
+        soundManager.play('shoot', 0.5, 0.9 + Math.random() * 0.2);
     }
-
-    const randomPitch = 0.95 + Math.random() * 0.1;
-    soundManager.play('shoot', weapon.isMelee ? 0.5 : 0.8, randomPitch);
-
-    kickGun(weapon.damage);
 
     const crosshair = document.getElementById('crosshair-container');
     if (crosshair) {
@@ -255,44 +268,67 @@ function shoot() {
     }
 
     const camera = getCamera();
-    const shootRaycaster = new THREE.Raycaster();
-    shootRaycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-    shootRaycaster.far = weapon.range;
-
-    const hitsMap = shootRaycaster.intersectObjects(collidableMeshes, false);
-    const hitsRemote = shootRaycaster.intersectObjects(getRemotePlayerMeshes(), true);
-
-    const wallDist = hitsMap.length ? hitsMap[0].distance : Infinity;
-    const remDist = hitsRemote.length ? hitsRemote[0].distance : Infinity;
-
     const dir = camera.getWorldDirection(new THREE.Vector3());
     const gunOffset = new THREE.Vector3(0.2, -0.2, -0.5).applyMatrix4(camera.matrixWorld);
 
+    // Send the shoot event to the server once per trigger pull
     if (!weapon.isMelee) {
         syncManager?.sendShoot(gunOffset, dir);
     }
 
-    if (remDist < wallDist) {
-        const remoteId = findRemoteIdByObject(hitsRemote[0].object);
-        if (remoteId) {
-            syncManager?.sendHit(remoteId, weapon.damage, hitsRemote[0].point);
-            import('./main.js').then(m => m.hud?.showHitmarker());
-            spawnBulletTracer(gunOffset, hitsRemote[0].point, null, true, null);
-            return;
+    // --- SHOTGUN PELLETS LOOP ---
+    const pelletCount = weapon.pellets || 1;
+
+    for (let i = 0; i < pelletCount; i++) {
+        const shootRaycaster = new THREE.Raycaster();
+
+        // If it's a shotgun, apply random spread. Otherwise, shoot straight.
+        if (pelletCount > 1) {
+            const spread = 0.08; // Adjust this for wider/narrower shotgun spread
+            const spreadX = (Math.random() - 0.5) * spread;
+            const spreadY = (Math.random() - 0.5) * spread;
+            shootRaycaster.setFromCamera(new THREE.Vector2(spreadX, spreadY), camera);
+        } else {
+            shootRaycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
         }
-    }
 
-    let hitPoint, hitNormal = null, isHit = false;
-    if (hitsMap.length > 0) {
-        hitPoint = hitsMap[0].point;
-        hitNormal = hitsMap[0].face.normal.clone().transformDirection(hitsMap[0].object.matrixWorld);
-        isHit = true;
-    } else {
-        hitPoint = shootRaycaster.ray.at(weapon.range, new THREE.Vector3());
-    }
+        shootRaycaster.far = weapon.range;
 
-    if (!weapon.isMelee) {
-        spawnBulletTracer(gunOffset, hitPoint, hitNormal, isHit, hitPoint);
+        const hitsMap = shootRaycaster.intersectObjects(collidableMeshes, false);
+        const hitsRemote = shootRaycaster.intersectObjects(getRemotePlayerMeshes(), true);
+
+        const wallDist = hitsMap.length ? hitsMap[0].distance : Infinity;
+        const remDist = hitsRemote.length ? hitsRemote[0].distance : Infinity;
+
+        // Hit a player
+        if (remDist < wallDist) {
+            const remoteId = findRemoteIdByObject(hitsRemote[0].object);
+            if (remoteId) {
+                // For each pellet that hits, send damage (if shotgun, they can get hit by multiple pellets!)
+                syncManager?.sendHit(remoteId, weapon.damage, hitsRemote[0].point);
+                import('./main.js').then(m => m.hud?.showHitmarker());
+
+                if (!weapon.isMelee) {
+                    spawnBulletTracer(gunOffset, hitsRemote[0].point, null, true, null);
+                }
+                continue; // Move to the next pellet (if any)
+            }
+        }
+
+        // Hit the map
+        let hitPoint, hitNormal = null, isHit = false;
+        if (hitsMap.length > 0) {
+            hitPoint = hitsMap[0].point;
+            hitNormal = hitsMap[0].face.normal.clone().transformDirection(hitsMap[0].object.matrixWorld);
+            isHit = true;
+        } else {
+            hitPoint = shootRaycaster.ray.at(weapon.range, new THREE.Vector3());
+        }
+
+        // Spawn visual tracer (only if not melee)
+        if (!weapon.isMelee) {
+            spawnBulletTracer(gunOffset, hitPoint, hitNormal, isHit, hitPoint);
+        }
     }
 }
 
@@ -300,7 +336,8 @@ function switchWeapon(slot) {
     if (!localPlayer || !localPlayer.alive) return;
     if (isReloading) return;
 
-    const keys = ['ak47', 'pistol', 'knife'];
+    // Updated array of keys
+    const keys = ['ak47', 'mp5', 'shotgun', 'sniper', 'pistol', 'knife'];
     const newKey = keys[slot - 1];
     if (!newKey || newKey === currentWeaponKey) return;
 
@@ -374,6 +411,9 @@ export function initGame(mapData) {
 
     weaponState = {
         ak47: { ammo: WEAPONS.ak47.maxAmmo, reserve: WEAPONS.ak47.maxReserve },
+        mp5: { ammo: WEAPONS.mp5.maxAmmo, reserve: WEAPONS.mp5.maxReserve },
+        shotgun: { ammo: WEAPONS.shotgun.maxAmmo, reserve: WEAPONS.shotgun.maxReserve },
+        sniper: { ammo: WEAPONS.sniper.maxAmmo, reserve: WEAPONS.sniper.maxReserve },
         pistol: { ammo: WEAPONS.pistol.maxAmmo, reserve: WEAPONS.pistol.maxReserve },
         knife: { ammo: Infinity, reserve: Infinity },
     };
@@ -727,6 +767,11 @@ export function updateGame() {
     camera.rotation.y = yaw + recoilYaw + shakeYaw;
     camera.rotation.x = pitch + recoilPitch + shakePitch;
     // camera.rotation.z = 0; // We removed this entirely
+
+    const currentWeapon = WEAPONS[currentWeaponKey];
+    if (isMouseDown && !isMobile && !isReloading && currentWeapon.isAuto) {
+        shoot();
+    }
 }
 
 function updateSlideButtonState() {
@@ -781,6 +826,9 @@ export function onLocalRespawn(x, y, z) {
 
     weaponState = {
         ak47: { ammo: WEAPONS.ak47.maxAmmo, reserve: WEAPONS.ak47.maxReserve },
+        mp5: { ammo: WEAPONS.mp5.maxAmmo, reserve: WEAPONS.mp5.maxReserve },
+        shotgun: { ammo: WEAPONS.shotgun.maxAmmo, reserve: WEAPONS.shotgun.maxReserve },
+        sniper: { ammo: WEAPONS.sniper.maxAmmo, reserve: WEAPONS.sniper.maxReserve },
         pistol: { ammo: WEAPONS.pistol.maxAmmo, reserve: WEAPONS.pistol.maxReserve },
         knife: { ammo: Infinity, reserve: Infinity },
     };
