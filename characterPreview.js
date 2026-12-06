@@ -1,61 +1,76 @@
 // characterPreview.js
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 let previewRenderer, previewScene, previewCamera;
 let characterGroup;
 let animId = null;
 let clock;
+let mixer;
 
 export function initCharacterPreview(canvasId = 'character-preview') {
     const canvas = document.getElementById(canvasId);
-    if (!canvas) {
-        console.warn('[preview] canvas not found');
-        return;
-    }
+    if (!canvas) return;
 
     const w = canvas.clientWidth  || 320;
     const h = canvas.clientHeight || 420;
 
-    // --- Renderer ---
     previewRenderer = new THREE.WebGLRenderer({
         canvas,
         antialias: true,
-        alpha: true,               // transparent background — menu shows through
+        alpha: true, 
     });
     previewRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     previewRenderer.setSize(w, h, false);
     previewRenderer.shadowMap.enabled = true;
     previewRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    // --- Scene ---
     previewScene = new THREE.Scene();
-    // No background color — transparent
-
-    // --- Camera ---
     previewCamera = new THREE.PerspectiveCamera(35, w / h, 0.1, 100);
-    previewCamera.position.set(0, 1.6, 4.2);
-    previewCamera.lookAt(0, 1.2, 0);
+    previewCamera.position.set(0, 1.5, 4.5);
+    previewCamera.lookAt(0, 1.0, 0);
 
-    // --- Lights ---
     const hemi = new THREE.HemisphereLight(0xffffff, 0x334455, 0.9);
     previewScene.add(hemi);
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
     keyLight.position.set(3, 5, 4);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width  = 512;
-    keyLight.shadow.mapSize.height = 512;
     previewScene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xed8e18, 1.2);   // accent color
+    const rimLight = new THREE.DirectionalLight(0xed8e18, 1.2);
     rimLight.position.set(-3, 2, -2);
     previewScene.add(rimLight);
 
-    // --- Character ---
-    characterGroup = buildCharacter();
-    previewScene.add(characterGroup);
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
 
-    // --- Resize handling ---
+    gltfLoader.load('https://rgtsgame.github.io/models/soldier.glb', (gltf) => {
+        characterGroup = gltf.scene;
+        
+        characterGroup.scale.set(1.2, 1.2, 1.2);
+        characterGroup.position.set(0, 0, 0);
+        characterGroup.rotation.y = Math.PI / 4;
+
+        characterGroup.traverse((child) => {
+            if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+            }
+        });
+
+        if (gltf.animations.length > 0) {
+            mixer = new THREE.AnimationMixer(characterGroup);
+            const action = mixer.clipAction(gltf.animations[0]);
+            action.play();
+        }
+
+        previewScene.add(characterGroup);
+    });
+
     const onResize = () => {
         const nw = canvas.clientWidth  || 320;
         const nh = canvas.clientHeight || 420;
@@ -65,74 +80,24 @@ export function initCharacterPreview(canvasId = 'character-preview') {
     };
     addEventListener('resize', onResize);
 
-    // --- Animate ---
     clock = new THREE.Clock();
     animate();
 }
 
-function buildCharacter() {
-    // Matches the blocky remote-player style from renderer.js
-    const group = new THREE.Group();
-
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3498db, roughness: 0.6 });
-    const headMat = new THREE.MeshStandardMaterial({ color: 0xffccaa, roughness: 0.7 });
-    const accentMat = new THREE.MeshStandardMaterial({
-        color: 0xed8e18, emissive: 0xed8e18, emissiveIntensity: 0.25,
-    });
-
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.4), bodyMat);
-    body.position.y = 1.0;
-    body.castShadow = true;
-    group.add(body);
-
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), headMat);
-    head.position.y = 1.8;
-    head.castShadow = true;
-    group.add(head);
-
-    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1, 0.25), bodyMat);
-    armL.position.set(-0.55, 1.0, 0);
-    armL.castShadow = true;
-    group.add(armL);
-
-    const armR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1, 0.25), bodyMat);
-    armR.position.set(0.55, 1.0, 0);
-    armR.castShadow = true;
-    group.add(armR);
-
-    // Small "weapon" block held in right hand — adds visual interest
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.5), accentMat);
-    gun.position.set(0.55, 0.9, -0.35);
-    gun.castShadow = true;
-    group.add(gun);
-
-    // Store references for animation
-    group.userData = { armL, armR, head };
-    return group;
+// NEW: Call this from your mouse move event!
+export function updatePreviewRotation(deltaX) {
+    if (characterGroup) {
+        // Adjust the 0.01 multiplier to make it spin faster or slower
+        characterGroup.rotation.y += deltaX * 0.01; 
+    }
 }
 
 function animate() {
     animId = requestAnimationFrame(animate);
+    const dt = clock.getDelta();
 
-    const t = clock.getElapsedTime();
-
-    // Slow idle rotation
-    if (characterGroup) {
-        characterGroup.rotation.y = t * 0.4;
-
-        // Subtle breathing bob on the body (not the group, so the floor stays put)
-        const bob = Math.sin(t * 1.6) * 0.01;
-        characterGroup.position.y = bob;
-
-        // Slight head bob, opposite phase
-        if (characterGroup.userData.head) {
-            characterGroup.userData.head.position.y = 1.8 + Math.sin(t * 1.6 + 0.5) * 0.012;
-        }
-
-        // Idle arm sway
-        const sway = Math.sin(t * 1.6) * 0.05;
-        if (characterGroup.userData.armL) characterGroup.userData.armL.rotation.z =  sway;
-        if (characterGroup.userData.armR) characterGroup.userData.armR.rotation.z = -sway;
+    if (mixer) {
+        mixer.update(dt);
     }
 
     previewRenderer.render(previewScene, previewCamera);

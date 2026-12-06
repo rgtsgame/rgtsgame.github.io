@@ -1,7 +1,7 @@
 import { initRenderer, loadMap, render, updateRemotePlayers, updateViewModel, getCamera } from './renderer.js';
 import { initInput, initGame, updateGame } from './game.js';
 import { SyncManager } from './syncManager.js';
-import { initCharacterPreview } from './characterPreview.js';
+import { initCharacterPreview, updatePreviewRotation } from './characterPreview.js';
 
 class HUD {
     constructor() {
@@ -235,6 +235,25 @@ window.addEventListener("DOMContentLoaded", () => {
     // }
 });
 
+let isDraggingPreview = false;
+
+// When the mouse is pressed down on the canvas
+document.getElementById('character-preview').addEventListener('mousedown', () => {
+    isDraggingPreview = true;
+});
+
+// When the mouse is released
+window.addEventListener('mouseup', () => {
+    isDraggingPreview = false;
+});
+
+// When the mouse moves, spin the character if dragging
+window.addEventListener('mousemove', (e) => {
+    if (isDraggingPreview) {
+        updatePreviewRotation(e.movementX);
+    }
+});
+
 document.querySelectorAll('#hotbar .slot').forEach(slot => {
     slot.addEventListener('click', () => {
         const key = slot.dataset.key;
@@ -245,7 +264,7 @@ document.querySelectorAll('#hotbar .slot').forEach(slot => {
 // document.getElementById("login-btn").addEventListener("click", openLoginPopup);
 
 document.getElementById("settings").addEventListener("click", (e) => {
-    if (e.ctrlKey) window.open(syncManager.serverUrl.replace("wss://", "https://").replace("/ws", "/admin.html"));
+    if (e.ctrlKey) window.open(syncManager.serverUrl.replace("wss://", "https://").replace("/game/gunwar", "/admin.html"));
 });
 
 document.getElementById("error-back-btn").addEventListener("click", () => {

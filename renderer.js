@@ -3,9 +3,18 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 let scene, camera, renderer, clock;
-let gunModel;
+let soldierModel = null;
+let walkAnimation = null;
+const gltfLoader = new GLTFLoader();
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+gltfLoader.setDRACOLoader(dracoLoader);
 let debugHitboxesGroup = null;
 let loadedMeshes = [];
 let composer = null;
@@ -141,6 +150,40 @@ export function initRenderer(canvas) {
         if (uiCamera) {
             uiCamera.aspect = innerWidth / innerHeight;
             uiCamera.updateProjectionMatrix();
+        }
+    });
+
+    gltfLoader.load('https://rgtsgame.github.io/models/soldier.glb', (gltf) => {
+        soldierModel = gltf.scene;
+
+        // 1. Save the animation (if it exists)
+        if (gltf.animations.length > 0) {
+            walkAnimation = gltf.animations[0];
+
+            console.log("Loaded animation:", walkAnimation.name);
+        }
+
+        // 2. Enable shadows
+        soldierModel.traverse((child) => {
+            if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+            }
+        });
+
+        console.log("Soldier model loaded from GitHub!");
+    });
+
+    gltfLoader.load('https://rgtsgame.github.io/models/walk.glb', (gltf) => {
+        if (gltf.animations.length > 0) {
+            walkAnimation = gltf.animations[0];
+
+            walkAnimation.tracks.forEach(track => {
+                track.name = track.name.replace('mixamorig', '');
+                console.log(track.name);
+            });
+
+            console.log("Walk animation loaded and tracks renamed!");
         }
     });
 }
@@ -546,28 +589,54 @@ export function spawnRemotePlayer(id, name = 'player') {
     const group = new THREE.Group();
     group.position.set(0, 0, 0);
 
+    if (soldierModel) {
+        const bodyClone = SkeletonUtils.clone(soldierModel);
+        bodyClone.rotation.y = Math.PI; // Your 180 degree fix
+        bodyClone.scale.set(1, 1, 1);
+        bodyClone.position.y = 0;
+        group.add(bodyClone);
+
+        if (walkAnimation) {
+            const mixer = new THREE.AnimationMixer(bodyClone);
+            const walkAction = mixer.clipAction(walkAnimation);
+
+            walkAction.play();
+
+            // Force the mixer to update immediately to apply the bind pose
+            mixer.update(0);
+
+            walkAction.timeScale = 1.0;
+
+            group.userData.mixer = mixer;
+            group.userData.walkAction = walkAction;
+        }
+    }
+
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3498db });
     const headMat = new THREE.MeshStandardMaterial({ color: 0xffccaa });
 
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.4), bodyMat);
     body.position.y = 1.0;
     body.castShadow = true;
-    group.add(body);
 
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), headMat);
     head.position.y = 1.8;
     head.castShadow = true;
-    group.add(head);
 
     const armL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1, 0.25), bodyMat);
     armL.position.set(-0.55, 1.0, 0);
     armL.castShadow = true;
-    group.add(armL);
 
     const armR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1, 0.25), bodyMat);
     armR.position.set(0.55, 1.0, 0);
     armR.castShadow = true;
-    group.add(armR);
+
+    if (!soldierModel) {
+        group.add(head);
+        group.add(body);
+        group.add(armL);
+        group.add(armR);
+    }
 
     const nameTag = makeNameTagSprite(name);
 
@@ -746,23 +815,49 @@ export function updateRemotePlayers(dt) {
     const cam = camera;
 
     remotePlayers.forEach(rp => {
+        // 1. Handle Dead Players (Fall animation / Death animation)
         if (!rp.alive) {
-            // NEW: Animate the fall
-            if (rp.mesh.userData.targetRotX !== undefined) {
-                rp.mesh.rotation.x += (rp.mesh.userData.targetRotX - rp.mesh.rotation.x) * 10 * dt;
-            }
-            if (rp.mesh.userData.targetY !== undefined) {
-                rp.mesh.position.y += (rp.mesh.userData.targetY - rp.mesh.position.y) * 10 * dt;
-            }
-
             rp.healthBar.group.visible = false;
             rp.nameTag.visible = false;
-            return; // Skip normal movement updates
+
+            if (rp.mesh.userData.walkAction) {
+                // Force speed to 1.5 so we can SEE it working
+                rp.mesh.userData.walkAction.timeScale = 1.5;
+            }
+            if (rp.mesh.userData.mixer) {
+                rp.mesh.userData.mixer.update(dt);
+            }
+            // ----------------------------------------
+
+            rp.mesh.position.lerp(rp.targetPos, lerp);
+
+            let dy = rp.targetYaw - rp.mesh.rotation.y;
+            while (dy > Math.PI) dy -= Math.PI * 2;
+            while (dy < -Math.PI) dy += Math.PI * 2;
+            rp.mesh.rotation.y += dy * lerp;
+            return;
         }
 
+        // 2. Handle Alive Players
         rp.healthBar.group.visible = true;
         rp.nameTag.visible = true;
 
+        // Check if the player is moving
+        const distToTarget = rp.mesh.position.distanceTo(rp.targetPos);
+        const isMoving = distToTarget > 0.05; // Threshold to prevent jittering
+
+        // --- WALKING ANIMATION ---
+        if (rp.mesh.userData.walkAction) {
+            // Play animation if moving (speed 1.5), pause if standing still (speed 0)
+            rp.mesh.userData.walkAction.timeScale = isMoving ? 1.5 : 0;
+        }
+
+        // Always update the mixer so the animation frame progresses
+        if (rp.mesh.userData.mixer) {
+            rp.mesh.userData.mixer.update(dt);
+        }
+
+        // 3. Interpolate Position and Rotation
         rp.mesh.position.lerp(rp.targetPos, lerp);
 
         let dy = rp.targetYaw - rp.mesh.rotation.y;
@@ -770,20 +865,23 @@ export function updateRemotePlayers(dt) {
         while (dy < -Math.PI) dy += Math.PI * 2;
         rp.mesh.rotation.y += dy * lerp;
 
-        // Update UI positions independently
+        // 4. Update Name Tag Position (Floating above head)
         rp.nameTag.position.set(
             rp.mesh.position.x,
-            rp.mesh.position.y + 2.2,
+            rp.mesh.position.y + 2.2, // Adjust this if the tag is too low/high
             rp.mesh.position.z
         );
 
+        // 5. Update Health Bar Position (Floating above Name Tag)
         rp.healthBar.group.position.set(
             rp.mesh.position.x,
-            rp.mesh.position.y + 2.5,
+            rp.mesh.position.y + 2.5, // Adjust this if the bar is too low/high
             rp.mesh.position.z
         );
-        if (camera) {
-            rp.healthBar.group.quaternion.copy(camera.quaternion);
+
+        // Make health bar face the camera
+        if (cam) {
+            rp.healthBar.group.quaternion.copy(cam.quaternion);
         }
     });
 }
