@@ -28,8 +28,15 @@ const MAX_BULLET_HOLES = 50;
 
 const PLAYER_HEIGHT = 1.7;
 
+let currentWeaponKey = 'ak47';
 export let gunModels = {};
-export let setViewWeapon = () => { };
+export let setViewWeapon = (key) => {
+    currentWeaponKey = key; // Save it
+    for (const k in gunModels) {
+        if (gunModels[k]) gunModels[k].visible = false;
+    }
+    if (gunModels[key]) gunModels[key].visible = true;
+};
 
 const NO_BLOOM_LAYER = 1;
 
@@ -136,9 +143,7 @@ export function initRenderer(canvas) {
 
     scene.add(tracerGroup);
 
-    const result = createGun();
-    gunModels = result.gunModels;
-    setViewWeapon = result.setViewWeapon;
+    loadGunModels();
 
     addEventListener('resize', () => {
         camera.aspect = innerWidth / innerHeight;
@@ -156,22 +161,17 @@ export function initRenderer(canvas) {
     gltfLoader.load('https://rgtsgame.github.io/models/soldier.glb', (gltf) => {
         soldierModel = gltf.scene;
 
-        // 1. Save the animation (if it exists)
         if (gltf.animations.length > 0) {
-            walkAnimation = gltf.animations[0];
+            console.log("--- ANIMATIONS FOUND IN GLB ---");
+            gltf.animations.forEach((anim, index) => {
+                console.log(`[${index}] Name: "${anim.name}" | Duration: ${anim.duration}s`);
+            });
 
-            console.log("Loaded animation:", walkAnimation.name);
+            // Attempt to find the walk animation by name
+            const walkClip = gltf.animations.find(a => a.name.toLowerCase().includes('walk'));
+            walkAnimation = walkClip || gltf.animations[0]; // Fallback to the first one
+            console.log("Playing animation:", walkAnimation.name);
         }
-
-        // 2. Enable shadows
-        soldierModel.traverse((child) => {
-            if (child.isMesh) {
-                child.castShadow = true;
-                child.receiveShadow = true;
-            }
-        });
-
-        console.log("Soldier model loaded from GitHub!");
     });
 
     gltfLoader.load('https://rgtsgame.github.io/models/walk.glb', (gltf) => {
@@ -188,346 +188,57 @@ export function initRenderer(canvas) {
     });
 }
 
-function createGun() {
-    const metalMat = new THREE.MeshStandardMaterial({
-        color: 0x2b2d31, metalness: 0.95, roughness: 0.35
-    });
-    const steelMat = new THREE.MeshStandardMaterial({
-        color: 0x8a8f96, metalness: 1.0, roughness: 0.25
-    });
-    const darkPolyMat = new THREE.MeshStandardMaterial({
-        color: 0x1e1f22, metalness: 0.15, roughness: 0.75
-    });
-    const woodMat = new THREE.MeshStandardMaterial({
-        color: 0x6b3f1d, metalness: 0.0, roughness: 0.85
-    });
-    const gripMat = new THREE.MeshStandardMaterial({
-        color: 0x141414, metalness: 0.1, roughness: 0.95
-    });
-    const bladeMat = new THREE.MeshStandardMaterial({
-        color: 0xd8dde2, metalness: 1.0, roughness: 0.12
-    });
+export const gunConfigs = {
+    ak47: { pos: [0.25, -0.2, -0.5], rot: [0, Math.PI, 0], scale: 0.1 },
+    mp5: { pos: [0.2, -0.3, -0.5], rot: [0, Math.PI, 0], scale: 1 },
+    shotgun: { pos: [0.25, -0.2, -1], rot: [0, Math.PI / 2, 0], scale: 2 },
+    sniper: { pos: [0.25, -0.4, -0.6], rot: [0, Math.PI, 0], scale: 0.1 },
+    pistol: { pos: [0.3, -0.2, -0.4], rot: [0, Math.PI / 2, 0], scale: 0.1 },
+    knife: { pos: [0.25, -0.25, -0.4], rot: [Math.PI / 4, Math.PI, 0], scale: 0.1 }
+};
 
-    function rbox(w, h, d, r = 0.005, seg = 2) {
-        if (typeof RoundedBoxGeometry !== 'undefined') {
-            return new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2, h / 2, d / 2));
-        }
-        return new THREE.BoxGeometry(w, h, d);
+function loadGunModels() {
+    const gunFiles = {
+        ak47: 'ak-47.glb',
+        mp5: 'mp5.glb',
+        shotgun: 'spas-12.glb',
+        sniper: 'awp.glb',
+        pistol: 'pistol.glb',
+        knife: 'knife.glb'
+    };
+
+    for (const [key, filename] of Object.entries(gunFiles)) {
+        gltfLoader.load(`https://rgtsgame.github.io/models/${filename}`, (gltf) => {
+
+            // 1. Create the Wrapper
+            const wrapper = new THREE.Group();
+            const config = gunConfigs[key];
+
+            // 2. Apply transforms to the WRAPPER, not the gun
+            wrapper.position.set(config.pos[0], config.pos[1], config.pos[2]);
+            wrapper.rotation.set(config.rot[0], config.rot[1], config.rot[2]);
+            wrapper.scale.set(config.scale, config.scale, config.scale);
+
+            // 3. The GLB goes inside the wrapper. 
+            // We do NOT touch the gun's position, rotation, or scale.
+            const gunModel = gltf.scene;
+            gunModel.traverse((child) => {
+                if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                }
+            });
+
+            wrapper.add(gunModel);
+
+            // 4. Add wrapper to camera
+            getCamera().add(wrapper);
+
+            // 5. Save wrapper
+            gunModels[key] = wrapper;
+            wrapper.visible = false;
+        });
     }
-
-    function cylZ(rTop, rBottom, len, seg = 16) {
-        const g = new THREE.CylinderGeometry(rTop, rBottom, len, seg);
-        g.rotateX(Math.PI / 2);
-        return g;
-    }
-
-    function mesh(geo, mat, x = 0, y = 0, z = 0) {
-        const m = new THREE.Mesh(geo, mat);
-        m.position.set(x, y, z);
-        return m;
-    }
-
-    function curvedMag(segCount, length, w, d, curve, mat) {
-        const group = new THREE.Group();
-        const segLen = length / segCount;
-        let z = 0, y = 0, angle = 0;
-        for (let i = 0; i < segCount; i++) {
-            const seg = mesh(rbox(w, segLen + 0.001, d, 0.004, 2), mat);
-            seg.position.set(0, y, z);
-            seg.rotation.x = angle;
-            group.add(seg);
-            angle += curve;
-            y -= Math.cos(angle) * segLen;
-            z += Math.sin(angle) * segLen * 0.5;
-        }
-        return group;
-    }
-
-    function picatinnyRail(length, width = 0.022, toothH = 0.004, mat = metalMat) {
-        const g = new THREE.Group();
-        const base = mesh(rbox(width, toothH, length, 0.002, 1), mat);
-        g.add(base);
-        const count = Math.floor(length / 0.012);
-        for (let i = 0; i < count; i++) {
-            const t = mesh(rbox(width * 0.9, toothH * 0.6, 0.007, 0.001, 1), mat);
-            t.position.set(0, toothH * 0.8, -length / 2 + 0.006 + i * 0.012);
-            g.add(t);
-        }
-        return g;
-    }
-
-    const models = {};
-
-    const ak47 = new THREE.Group();
-
-    const akBody = mesh(rbox(0.075, 0.085, 0.42, 0.008, 3), metalMat, 0, 0, 0.05);
-    ak47.add(akBody);
-
-    const akDustCover = mesh(rbox(0.070, 0.03, 0.34, 0.012, 3), metalMat, 0, 0.055, 0.05);
-    ak47.add(akDustCover);
-
-    const akEjectPort = mesh(new THREE.BoxGeometry(0.002, 0.025, 0.07), darkPolyMat, 0.038, 0.025, -0.02);
-    ak47.add(akEjectPort);
-
-    const akChargeHandle = mesh(rbox(0.012, 0.014, 0.045, 0.003, 2), metalMat, 0.042, 0.03, 0.02);
-    ak47.add(akChargeHandle);
-
-    const akSelector = mesh(rbox(0.006, 0.018, 0.06, 0.002, 2), metalMat, 0.040, -0.005, 0.08);
-    akSelector.rotation.x = -0.15;
-    ak47.add(akSelector);
-
-    const rivetGeo = new THREE.SphereGeometry(0.004, 8, 6);
-    [[0.038, 0.01, 0.16], [0.038, -0.01, 0.16],
-    [0.038, 0.01, -0.02], [-0.038, 0.01, -0.02],
-    [-0.038, 0.01, 0.16]].forEach(([x, y, z]) => {
-        ak47.add(mesh(rivetGeo, metalMat, x, y, z));
-    });
-
-    ak47.add(mesh(cylZ(0.016, 0.016, 0.32, 16), metalMat, 0, 0.018, -0.30));
-    ak47.add(mesh(cylZ(0.026, 0.026, 0.04, 16), metalMat, 0, 0.018, -0.16));
-    ak47.add(mesh(cylZ(0.024, 0.024, 0.05, 16), metalMat, 0, 0.018, -0.47));
-    ak47.add(mesh(cylZ(0.028, 0.028, 0.02, 16), metalMat, 0, 0.018, -0.50));
-
-    ak47.add(mesh(cylZ(0.022, 0.022, 0.035, 12), metalMat, 0, 0.058, -0.28));
-    ak47.add(mesh(cylZ(0.012, 0.012, 0.26, 10), metalMat, 0, 0.058, -0.16));
-    ak47.add(mesh(cylZ(0.017, 0.017, 0.015, 12), metalMat, 0, 0.058, -0.03));
-
-    const akHandguard = mesh(rbox(0.065, 0.058, 0.22, 0.012, 3), woodMat, 0, -0.005, -0.28);
-    ak47.add(akHandguard);
-    const akUpperGuard = mesh(rbox(0.058, 0.032, 0.18, 0.010, 3), woodMat, 0, 0.055, -0.27);
-    ak47.add(akUpperGuard);
-
-    ak47.add(mesh(cylZ(0.032, 0.032, 0.012, 12), metalMat, 0, 0.025, -0.17));
-
-    const akMag = curvedMag(6, 0.20, 0.055, 0.085, 0.18, darkPolyMat);
-    akMag.position.set(0, -0.08, -0.02);
-    ak47.add(akMag);
-    ak47.add(mesh(rbox(0.02, 0.02, 0.012, 0.002, 1), metalMat, 0, -0.09, 0.03));
-
-    const akGrip = mesh(rbox(0.045, 0.13, 0.06, 0.008, 3), gripMat, 0, -0.115, 0.16);
-    akGrip.rotation.x = 0.22;
-    ak47.add(akGrip);
-    for (let i = 0; i < 5; i++) {
-        const ridge = mesh(rbox(0.046, 0.005, 0.062, 0.002, 1), gripMat, 0, -0.155 + i * 0.014, 0.16);
-        ridge.rotation.x = 0.22;
-        ak47.add(ridge);
-    }
-
-    const akTriggerGuard = mesh(
-        new THREE.TorusGeometry(0.028, 0.004, 8, 16, Math.PI), metalMat, 0, -0.065, 0.075);
-    akTriggerGuard.rotation.x = Math.PI / 2;
-    akTriggerGuard.rotation.z = Math.PI;
-    ak47.add(akTriggerGuard);
-    const akTrigger = mesh(rbox(0.008, 0.026, 0.008, 0.002, 1), metalMat, 0, -0.062, 0.075);
-    akTrigger.rotation.x = -0.15;
-    ak47.add(akTrigger);
-
-    ak47.add(mesh(rbox(0.045, 0.018, 0.03, 0.002, 2), metalMat, 0, 0.075, 0.02));
-    ak47.add(mesh(rbox(0.006, 0.012, 0.008, 0.001, 1), metalMat, -0.011, 0.086, 0.02));
-    ak47.add(mesh(rbox(0.006, 0.012, 0.008, 0.001, 1), metalMat, 0.011, 0.086, 0.02));
-    ak47.add(mesh(rbox(0.03, 0.045, 0.02, 0.003, 2), metalMat, 0, 0.048, -0.44));
-    ak47.add(mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.025, 6), metalMat, 0, 0.075, -0.44));
-    ak47.add(mesh(rbox(0.006, 0.03, 0.006, 0.001, 1), metalMat, -0.013, 0.065, -0.44));
-    ak47.add(mesh(rbox(0.006, 0.03, 0.006, 0.001, 1), metalMat, 0.013, 0.065, -0.44));
-
-    const akStock = mesh(rbox(0.052, 0.075, 0.26, 0.010, 3), woodMat, 0, -0.012, 0.39);
-    ak47.add(mesh(rbox(0.056, 0.085, 0.012, 0.004, 2), metalMat, 0, -0.014, 0.52));
-    const slingLoop = mesh(new THREE.TorusGeometry(0.012, 0.0025, 6, 12), metalMat, -0.028, -0.05, 0.46);
-    slingLoop.rotation.y = Math.PI / 2;
-    ak47.add(slingLoop);
-
-    ak47.position.set(0.22, -0.19, -0.42);
-    ak47.rotation.y = 0.04;
-    models.ak47 = ak47;
-
-    const pistol = new THREE.Group();
-
-    const pistolSlide = mesh(rbox(0.048, 0.045, 0.26, 0.006, 3), metalMat, 0, 0.02, -0.03);
-    pistol.add(pistolSlide);
-
-    const pistolSlideFrontBevel = mesh(rbox(0.044, 0.012, 0.03, 0.004, 2), metalMat, 0, 0.04, -0.14);
-    pistolSlideFrontBevel.rotation.x = 0.4;
-    pistol.add(pistolSlideFrontBevel);
-
-    const rail = picatinnyRail(0.07);
-    rail.position.set(0, -0.005, -0.10);
-    pistol.add(rail);
-
-    for (let i = 0; i < 5; i++) {
-        const serr = mesh(rbox(0.05, 0.028, 0.005, 0.001, 1), metalMat, 0, 0.02, 0.045 + i * 0.010);
-        pistol.add(serr);
-    }
-
-    pistol.add(mesh(new THREE.BoxGeometry(0.002, 0.022, 0.055), darkPolyMat, 0.024, 0.028, -0.05));
-
-    pistol.add(mesh(cylZ(0.012, 0.012, 0.03, 12), steelMat, 0, 0.02, -0.17));
-    pistol.add(mesh(new THREE.TorusGeometry(0.011, 0.002, 6, 16), steelMat, 0, 0.02, -0.185));
-
-    const pistolFrame = mesh(rbox(0.044, 0.04, 0.20, 0.006, 2), darkPolyMat, 0, -0.018, 0.00);
-    pistol.add(pistolFrame);
-
-    pistol.add(mesh(rbox(0.046, 0.006, 0.16, 0.002, 1), metalMat, 0, 0.005, 0.00));
-
-    pistol.add(mesh(rbox(0.036, 0.012, 0.06, 0.002, 1), darkPolyMat, 0, -0.036, -0.08));
-
-    const pistolGrip = mesh(rbox(0.042, 0.13, 0.055, 0.010, 3), gripMat, 0, -0.09, 0.075);
-    pistolGrip.rotation.x = 0.28;
-    pistol.add(pistolGrip);
-
-    for (let i = 0; i < 6; i++) {
-        const ridge = mesh(rbox(0.043, 0.004, 0.058, 0.001, 1), gripMat, 0, -0.14 + i * 0.014, 0.075);
-        ridge.rotation.x = 0.28;
-        pistol.add(ridge);
-    }
-
-    pistol.add(mesh(rbox(0.044, 0.012, 0.06, 0.003, 2), darkPolyMat, 0, -0.155, 0.10));
-    pistol.add(mesh(rbox(0.044, 0.11, 0.006, 0.002, 1), darkPolyMat, 0, -0.085, 0.115));
-
-    const pistolGuard = mesh(new THREE.TorusGeometry(0.026, 0.004, 8, 16, Math.PI), darkPolyMat, 0, -0.04, 0.015);
-    pistolGuard.rotation.x = Math.PI / 2;
-    pistolGuard.rotation.z = Math.PI;
-    pistol.add(pistolGuard);
-
-    const pistolTrigger = mesh(rbox(0.007, 0.024, 0.008, 0.002, 1), metalMat, 0, -0.038, 0.015);
-    pistolTrigger.rotation.x = -0.12;
-    pistol.add(pistolTrigger);
-
-    pistol.add(mesh(rbox(0.003, 0.015, 0.004, 0.001, 1), darkPolyMat, 0, -0.037, 0.018));
-
-    pistol.add(mesh(rbox(0.006, 0.012, 0.008, 0.001, 1), metalMat, 0, 0.048, -0.155));
-    pistol.add(mesh(rbox(0.032, 0.008, 0.008, 0.001, 1), metalMat, 0, 0.048, 0.075));
-    pistol.add(mesh(rbox(0.008, 0.012, 0.008, 0.001, 1), metalMat, -0.011, 0.052, 0.075));
-    pistol.add(mesh(rbox(0.008, 0.012, 0.008, 0.001, 1), metalMat, 0.011, 0.052, 0.075));
-
-    pistol.add(mesh(rbox(0.006, 0.008, 0.04, 0.002, 1), metalMat, 0.024, -0.005, 0.02));
-    pistol.add(mesh(rbox(0.008, 0.010, 0.008, 0.002, 1), darkPolyMat, 0.024, -0.035, 0.05));
-    const takedown = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 12), metalMat, 0.024, 0.005, 0.06);
-    takedown.rotation.z = Math.PI / 2;
-    pistol.add(takedown);
-
-    pistol.position.set(0.22, -0.20, -0.40);
-    pistol.rotation.y = 0.03;
-    models.pistol = pistol;
-
-    const knife = new THREE.Group();
-
-    const bladeShape = new THREE.Shape();
-    bladeShape.moveTo(-0.014, 0);
-    bladeShape.lineTo(0.014, 0);
-    bladeShape.lineTo(0.014, 0.20);
-    bladeShape.lineTo(0.010, 0.235);
-    bladeShape.lineTo(-0.010, 0.245);
-    bladeShape.lineTo(-0.014, 0.20);
-    bladeShape.lineTo(-0.014, 0.02);
-    bladeShape.closePath();
-
-    const bladeExtrude = new THREE.ExtrudeGeometry(bladeShape, {
-        depth: 0.012,
-        bevelEnabled: true,
-        bevelThickness: 0.0012,
-        bevelSize: 0.0015,
-        bevelSegments: 2,
-        steps: 1
-    });
-    bladeExtrude.center();
-    const blade = new THREE.Mesh(bladeExtrude, bladeMat);
-    blade.rotation.x = -Math.PI / 2;
-    blade.position.set(0, 0, -0.12);
-    knife.add(blade);
-
-    const fuller = mesh(rbox(0.002, 0.002, 0.16, 0.0005, 1), metalMat, 0.004, 0.004, -0.12);
-    knife.add(fuller);
-
-    const guard = mesh(rbox(0.06, 0.012, 0.018, 0.004, 2), metalMat, 0, 0, 0);
-    knife.add(guard);
-
-    const handle = mesh(rbox(0.030, 0.030, 0.13, 0.008, 3), gripMat, 0, 0, 0.085);
-    knife.add(handle);
-
-    for (const s of [-1, 1]) {
-        const scale = mesh(rbox(0.006, 0.028, 0.11, 0.002, 1), darkPolyMat, s * 0.014, 0, 0.085);
-        knife.add(scale);
-    }
-
-    for (let i = 0; i < 3; i++) {
-        const rivet = mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.034, 10), metalMat, 0, 0, 0.045 + i * 0.04);
-        rivet.rotation.z = Math.PI / 2;
-        knife.add(rivet);
-    }
-
-    const pommel = mesh(cylZ(0.016, 0.016, 0.018, 10), metalMat, 0, 0, 0.16);
-    knife.add(pommel);
-    const lanyardHole = mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.036, 8), darkPolyMat, 0, 0, 0.16);
-    lanyardHole.rotation.z = Math.PI / 2;
-    knife.add(lanyardHole);
-
-    const gripRing = mesh(new THREE.TorusGeometry(0.015, 0.0025, 8, 16), metalMat, 0, 0, 0.03);
-    gripRing.rotation.y = Math.PI / 2;
-    knife.add(gripRing);
-
-    knife.position.set(0.24, -0.20, -0.40);
-    knife.rotation.set(0.15, -0.30, 0.10);
-    models.knife = knife;
-
-    const mp5 = new THREE.Group();
-    const mp5Body = mesh(rbox(0.06, 0.08, 0.3, 0.005, 3), darkPolyMat, 0, 0, 0);
-    mp5.add(mp5Body);
-    const mp5Barrel = mesh(cylZ(0.015, 0.015, 0.15, 12), metalMat, 0, 0.01, -0.2);
-    mp5.add(mp5Barrel);
-    const mp5Mag = mesh(rbox(0.04, 0.15, 0.05, 0.005, 2), darkPolyMat, 0, -0.1, 0);
-    mp5Mag.rotation.x = 0.1;
-    mp5.add(mp5Mag);
-    const mp5Stock = mesh(rbox(0.04, 0.05, 0.15, 0.005, 2), metalMat, 0, -0.02, 0.2);
-    mp5.add(mp5Stock);
-    mp5.position.set(0.22, -0.19, -0.42);
-    models.mp5 = mp5;
-
-    // --- SHOTGUN (SPAS-12) ---
-    const shotgun = new THREE.Group();
-    const sgBody = mesh(rbox(0.07, 0.08, 0.35, 0.005, 3), metalMat, 0, 0, 0);
-    shotgun.add(sgBody);
-    const sgBarrel = mesh(cylZ(0.02, 0.02, 0.4, 12), metalMat, 0, 0.02, -0.35);
-    shotgun.add(sgBarrel);
-    const sgPump = mesh(rbox(0.06, 0.06, 0.15, 0.01, 2), darkPolyMat, 0, -0.02, -0.25);
-    shotgun.add(sgPump);
-    const sgStock = mesh(rbox(0.05, 0.08, 0.2, 0.01, 2), woodMat, 0, -0.02, 0.25);
-    shotgun.add(sgStock);
-    shotgun.position.set(0.22, -0.19, -0.42);
-    models.shotgun = shotgun;
-
-    // --- SNIPER (AWP) ---
-    const sniper = new THREE.Group();
-    const snBody = mesh(rbox(0.05, 0.07, 0.45, 0.005, 3), new THREE.MeshStandardMaterial({ color: 0x2e4a1e }), 0, 0, 0);
-    sniper.add(snBody);
-    const snBarrel = mesh(cylZ(0.015, 0.015, 0.6, 12), metalMat, 0, 0.01, -0.5);
-    sniper.add(snBarrel);
-    const snScope = mesh(cylZ(0.03, 0.03, 0.2, 12), darkPolyMat, 0, 0.08, 0);
-    sniper.add(snScope);
-    const snStock = mesh(rbox(0.05, 0.08, 0.25, 0.01, 2), new THREE.MeshStandardMaterial({ color: 0x2e4a1e }), 0, -0.02, 0.3);
-    sniper.add(snStock);
-    sniper.position.set(0.22, -0.19, -0.42);
-    models.sniper = sniper;
-
-    camera.add(models.ak47);
-    camera.add(models.pistol);
-    camera.add(models.knife);
-    camera.add(models.mp5);
-    camera.add(models.shotgun);
-    camera.add(models.sniper);
-
-    models.mp5.visible = false;
-    models.shotgun.visible = false;
-    models.sniper.visible = false;
-    models.ak47.visible = true;
-    models.pistol.visible = false;
-    models.knife.visible = false;
-
-    function setViewWeapon(key) {
-        for (const k in models) models[k].visible = false;
-        if (models[key]) models[key].visible = true;
-    }
-
-    return { gunModels: models, setViewWeapon };
 }
 
 export const npcMeshes = [];
@@ -1072,17 +783,19 @@ export function setReloadState(active, progress = 0) {
 }
 
 export function updateViewModel(time, isMoving) {
-    // Find whichever gun is currently visible
-    const activeGun = Object.values(gunModels).find(m => m.visible);
+    const activeGun = gunModels[currentWeaponKey];
     if (!activeGun) return;
 
-    // Default resting position
-    let targetX = 0.25;
-    let targetY = -0.2;
-    let targetZ = -0.5;
-    let targetRotX = 0;
-    let targetRotY = -0.05;
-    let targetRotZ = 0;
+    // Read the base config for the CURRENT gun
+    const config = gunConfigs[currentWeaponKey];
+
+    let targetX = config.pos[0];
+    let targetY = config.pos[1];
+    let targetZ = config.pos[2];
+
+    let targetRotX = config.rot[0];
+    let targetRotY = config.rot[1];
+    let targetRotZ = config.rot[2];
 
     // Walk Bobbing
     if (isMoving) {
@@ -1121,7 +834,6 @@ export function updateViewModel(time, isMoving) {
     targetRotY += gunRecoilRot.y;
     targetRotZ += gunRecoilRot.z;
 
-    // Apply to the active gun
     const lerp = 0.25;
     activeGun.position.x += (targetX - activeGun.position.x) * lerp;
     activeGun.position.y += (targetY - activeGun.position.y) * lerp;
