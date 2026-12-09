@@ -7,10 +7,11 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 
 let scene, camera, renderer, clock;
 let soldierModel = null;
-let walkAnimation = null;
+let walkModel = null;
 const gltfLoader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
@@ -28,19 +29,27 @@ const MAX_BULLET_HOLES = 50;
 
 const PLAYER_HEIGHT = 1.7;
 
-let currentWeaponKey = 'ak47';
+const KNIFE_SLASH_DURATION = 0.3;
+const SWITCH_DURATION = 0.5;
+
+let switchAnimTime = 0;
+let currentGunKey = 'ak47';
+let knifeSlashTime = 0;
 export let gunModels = {};
+let isHolstering = false;
+let pendingWeaponKey = null;
+
 export let setViewWeapon = (key) => {
-    currentWeaponKey = key; // Save it
-    for (const k in gunModels) {
-        if (gunModels[k]) gunModels[k].visible = false;
-    }
-    if (gunModels[key]) gunModels[key].visible = true;
+    if ((pendingWeaponKey === key) || (!isHolstering && currentGunKey === key)) return;
+
+    isHolstering = true;
+    pendingWeaponKey = key;
+    switchAnimTime = 0.4;
 };
 
 const NO_BLOOM_LAYER = 1;
 
-const remotePlayers = new Map();
+export const remotePlayers = new Map();
 
 function createGrassTexture() {
     const canvas = document.createElement('canvas');
@@ -67,22 +76,62 @@ function createGrassTexture() {
     return texture;
 }
 
-function makeNameTagSprite(name) {
+function makeNameTagSprite(name, weaponName = '') {
     const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 64;
+    // Make the canvas wide enough to hold long names
+    canvas.width = 1024; 
+    canvas.height = 128;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(0, 10, 300, 40);
-    ctx.font = 'bold 32px Arial';
-    ctx.fillStyle = '#fff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(String(name).substring(0, 16), 128, 32);
 
+    const displayName = String(name).substring(0, 16);
+    const displayWeapon = weaponName;
+
+    ctx.font = 'bold 64px Arial';
+    
+    // 1. Measure text widths so we can draw the background box perfectly
+    const nameWidth = ctx.measureText(displayName).width;
+    const dashWidth = ctx.measureText(' - ').width;
+    const weaponWidth = displayWeapon ? ctx.measureText(displayWeapon).width : 0;
+    
+    const totalWidth = nameWidth + (displayWeapon ? dashWidth + weaponWidth : 0);
+    
+    // 2. Draw the background box dynamically based on text length
+    const padding = 40;
+    const boxWidth = totalWidth + padding * 2;
+    const boxHeight = 90;
+    const boxX = (canvas.width - boxWidth) / 2;
+    const boxY = (canvas.height - boxHeight) / 2;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+
+    // 3. Draw the text centered inside the box
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const textY = canvas.height / 2;
+    let currentX = boxX + padding; // Start drawing text after the left padding
+
+    // Draw Name (White)
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(displayName, currentX, textY);
+    currentX += nameWidth;
+
+    // Draw Weapon (Orange)
+    if (displayWeapon) {
+        ctx.fillStyle = '#ed8e18';
+        ctx.fillText(' - ' + displayWeapon, currentX, textY);
+    }
+
+    // 4. Create the Sprite
     const tex = new THREE.CanvasTexture(canvas);
+    // Make sure the texture is crisp
+    tex.minFilter = THREE.LinearFilter; 
+    
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-    sprite.scale.set(2, 0.5, 1);
+    
+    // Adjust the scale of the sprite to fit your game. 
+    // Because the canvas is 1024x128, the aspect ratio is 8:1. 
+    sprite.scale.set(4, 0.5, 1); 
     sprite.position.set(0, 2.2, 0);
 
     sprite.layers.set(NO_BLOOM_LAYER);
@@ -119,7 +168,6 @@ export function initRenderer(canvas) {
     composer.addPass(renderScene);
     composer.addPass(bloomPass);
 
-    // OutputPass handles color space conversion and tone mapping
     const outputPass = new OutputPass();
     composer.addPass(outputPass);
 
@@ -158,33 +206,40 @@ export function initRenderer(canvas) {
         }
     });
 
-    gltfLoader.load('https://rgtsgame.github.io/models/soldier.glb', (gltf) => {
-        soldierModel = gltf.scene;
+    const fbxLoader = new FBXLoader();
 
-        if (gltf.animations.length > 0) {
-            console.log("--- ANIMATIONS FOUND IN GLB ---");
-            gltf.animations.forEach((anim, index) => {
-                console.log(`[${index}] Name: "${anim.name}" | Duration: ${anim.duration}s`);
-            });
-
-            // Attempt to find the walk animation by name
-            const walkClip = gltf.animations.find(a => a.name.toLowerCase().includes('walk'));
-            walkAnimation = walkClip || gltf.animations[0]; // Fallback to the first one
-            console.log("Playing animation:", walkAnimation.name);
-        }
+    // Load Idle
+    fbxLoader.load('https://rgtsgame.github.io/models/Idle.fbx', (fbx) => {
+        soldierModel = fbx;
+        soldierModel.scale.set(0.02, 0.02, 0.02);
+        soldierModel.traverse((child) => {
+            if (child.isMesh) { child.castShadow = true; child.receiveShadow = true; }
+        });
     });
 
-    gltfLoader.load('https://rgtsgame.github.io/models/walk.glb', (gltf) => {
-        if (gltf.animations.length > 0) {
-            walkAnimation = gltf.animations[0];
+    fbxLoader.load('https://rgtsgame.github.io/models/walk.fbx', (fbx) => {
+        walkModel = fbx;
+        walkModel.scale.set(0.02, 0.02, 0.02);
 
-            walkAnimation.tracks.forEach(track => {
-                track.name = track.name.replace('mixamorig', '');
-                console.log(track.name);
+        // --- FIX ROOT MOTION ---
+        if (fbx.animations.length > 0) {
+            const walkClip = fbx.animations[0];
+
+            // Filter out the position track for the root bone (Hips)
+            // This prevents the model from moving forward automatically
+            walkClip.tracks = walkClip.tracks.filter(track => {
+                return !track.name.includes('mixamorigHips.position');
             });
 
-            console.log("Walk animation loaded and tracks renamed!");
+            // Optional: If the model still slides, you can also remove the rotation
+            // walkClip.tracks = walkClip.tracks.filter(track => 
+            //    !track.name.includes('mixamorigHips.quaternion')
+            // );
         }
+
+        walkModel.traverse((child) => {
+            if (child.isMesh) { child.castShadow = true; child.receiveShadow = true; }
+        });
     });
 }
 
@@ -194,7 +249,7 @@ export const gunConfigs = {
     shotgun: { pos: [0.25, -0.2, -1], rot: [0, Math.PI / 2, 0], scale: 2 },
     sniper: { pos: [0.25, -0.4, -0.6], rot: [0, Math.PI, 0], scale: 0.1 },
     pistol: { pos: [0.3, -0.2, -0.4], rot: [0, Math.PI / 2, 0], scale: 0.1 },
-    knife: { pos: [0.25, -0.25, -0.4], rot: [Math.PI / 4, Math.PI, 0], scale: 0.1 }
+    knife: { pos: [0.5, -0.5, -0.8], rot: [Math.PI / 4, Math.PI, 0], scale: 0.05 }
 };
 
 function loadGunModels() {
@@ -210,17 +265,13 @@ function loadGunModels() {
     for (const [key, filename] of Object.entries(gunFiles)) {
         gltfLoader.load(`https://rgtsgame.github.io/models/${filename}`, (gltf) => {
 
-            // 1. Create the Wrapper
             const wrapper = new THREE.Group();
             const config = gunConfigs[key];
 
-            // 2. Apply transforms to the WRAPPER, not the gun
             wrapper.position.set(config.pos[0], config.pos[1], config.pos[2]);
             wrapper.rotation.set(config.rot[0], config.rot[1], config.rot[2]);
             wrapper.scale.set(config.scale, config.scale, config.scale);
 
-            // 3. The GLB goes inside the wrapper. 
-            // We do NOT touch the gun's position, rotation, or scale.
             const gunModel = gltf.scene;
             gunModel.traverse((child) => {
                 if (child.isMesh) {
@@ -230,13 +281,16 @@ function loadGunModels() {
             });
 
             wrapper.add(gunModel);
-
-            // 4. Add wrapper to camera
             getCamera().add(wrapper);
 
-            // 5. Save wrapper
             gunModels[key] = wrapper;
             wrapper.visible = false;
+
+            // --- THE FIX ---
+            // If the AK-47 finishes loading, force it to be visible
+            if (key === 'ak47') {
+                wrapper.visible = true;
+            }
         });
     }
 }
@@ -294,140 +348,132 @@ export function flashNPC(id) {
     }
 }
 
+export const remoteGunConfigs = {
+    ak47: { pos: [0.25, -0.2, -0.5], rot: [0, Math.PI, 0], scale: 0.1 },
+    mp5: { pos: [0.2, -0.3, -0.5], rot: [0, Math.PI, 0], scale: 1 },
+    shotgun: { pos: [0.25, -0.2, -1], rot: [0, Math.PI / 2, 0], scale: 2 },
+    sniper: { pos: [0.25, -0.4, -0.6], rot: [0, Math.PI, 0], scale: 0.1 },
+    pistol: { pos: [0.3, -0.2, -0.4], rot: [0, Math.PI / 2, 0], scale: 0.1 },
+    knife: { pos: [0.5, -0.5, -0.8], rot: [Math.PI / 4, Math.PI, 0], scale: 0.05 }
+};
+
 export function spawnRemotePlayer(id, name = 'player') {
     if (remotePlayers.has(id)) return;
 
     const group = new THREE.Group();
-    group.position.set(0, 0, 0);
 
-    if (soldierModel) {
-        const bodyClone = SkeletonUtils.clone(soldierModel);
-        bodyClone.rotation.y = Math.PI; // Your 180 degree fix
-        bodyClone.scale.set(1, 1, 1);
-        bodyClone.position.y = 0;
-        group.add(bodyClone);
+    let idleClone = null;
+    let walkClone = null;
+    let idleGunWrapper = null;
+    let walkGunWrapper = null;
 
-        if (walkAnimation) {
-            const mixer = new THREE.AnimationMixer(bodyClone);
-            const walkAction = mixer.clipAction(walkAnimation);
+    // Helper function to attach the gun to the Head
+    const createGunWrapperForModel = (model) => {
+        const wrapper = new THREE.Group();
+        let headBone = null;
 
-            walkAction.play();
-
-            // Force the mixer to update immediately to apply the bind pose
-            mixer.update(0);
-
-            walkAction.timeScale = 1.0;
-
-            group.userData.mixer = mixer;
-            group.userData.walkAction = walkAction;
+        // Find the Head bone
+        if (model) {
+            model.traverse((child) => {
+                if (child.isBone && child.name === 'mixamorigHead') {
+                    headBone = child;
+                }
+            });
         }
+
+        if (!headBone) return null;
+
+        const weaponOrder = ['ak47', 'mp5', 'shotgun', 'sniper', 'pistol', 'knife'];
+
+        weaponOrder.forEach((key, index) => {
+            if (gunModels[key]) {
+                const gunClone = gunModels[key].clone();
+
+                // --- POSITION ON HEAD ---
+                // We use the characterPreview numbers but adjust them to sit above the head
+                gunClone.scale.set(0.02, 0.02, 0.02); // Small scale
+                gunClone.position.set(0, 0.5, 0);     // Float above the head
+                gunClone.rotation.set(0, 0, 0);       // Face forward
+                // -------------------------
+
+                gunClone.visible = (index === 0);
+
+                gunClone.traverse((child) => {
+                    if (child.isMesh) {
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+                    }
+                });
+
+                wrapper.add(gunClone);
+            }
+        });
+
+        // Counter-Scale the wrapper to fix Mixamo's bone scale
+        const headScale = new THREE.Vector3();
+        headBone.getWorldScale(headScale);
+        wrapper.scale.set(1 / headScale.x, 1 / headScale.y, 1 / headScale.z);
+
+        headBone.add(wrapper);
+        return wrapper;
+    };
+
+    // 1. Setup Idle Model & Gun
+    if (soldierModel) {
+        idleClone = SkeletonUtils.clone(soldierModel);
+        idleClone.rotation.y = Math.PI;
+        idleClone.visible = true;
+        group.add(idleClone);
+
+        if (soldierModel.animations && soldierModel.animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(idleClone);
+            mixer.clipAction(soldierModel.animations[0]).play();
+            idleClone.userData.mixer = mixer;
+        }
+
+        idleGunWrapper = createGunWrapperForModel(idleClone);
     }
 
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3498db });
-    const headMat = new THREE.MeshStandardMaterial({ color: 0xffccaa });
+    // 2. Setup Walk Model & Gun
+    if (walkModel) {
+        walkClone = SkeletonUtils.clone(walkModel);
+        walkClone.rotation.y = Math.PI;
+        walkClone.visible = false;
+        group.add(walkClone);
 
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.4), bodyMat);
-    body.position.y = 1.0;
-    body.castShadow = true;
+        if (walkModel.animations && walkModel.animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(walkClone);
+            const walkAction = mixer.clipAction(walkModel.animations[0]);
+            walkAction.play();
+            mixer.update(0);
+            walkClone.userData.mixer = mixer;
+        }
 
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), headMat);
-    head.position.y = 1.8;
-    head.castShadow = true;
-
-    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1, 0.25), bodyMat);
-    armL.position.set(-0.55, 1.0, 0);
-    armL.castShadow = true;
-
-    const armR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1, 0.25), bodyMat);
-    armR.position.set(0.55, 1.0, 0);
-    armR.castShadow = true;
-
-    if (!soldierModel) {
-        group.add(head);
-        group.add(body);
-        group.add(armL);
-        group.add(armR);
+        walkGunWrapper = createGunWrapperForModel(walkClone);
     }
 
+    // 3. Name Tag & Health Bar
     const nameTag = makeNameTagSprite(name);
-
-    scene.add(group);
-
     const healthBar = makeHealthBar();
     healthBar.group.position.set(0, 0, 0);
 
+    scene.add(group);
     uiScene.add(nameTag);
     uiScene.add(healthBar.group);
 
-    // ✅ NEW: Clone the actual 3D models
-    const weaponGroup = new THREE.Group();
-
-    // Scale down so it's proportional to the blocky body
-    weaponGroup.scale.set(2, 2, 2);
-
-    // Move it to the end of the arm and rotate it forward
-    weaponGroup.position.set(0, -0.45, -0.1);
-    weaponGroup.rotation.x = 0;
-
-    if (gunModels.ak47) {
-        const ak = gunModels.ak47.clone();
-        ak.position.set(0, 0, 0);
-        ak.rotation.set(0, 0, 0);
-        weaponGroup.add(ak);
-    }
-    if (gunModels.mp5) {
-        const mp5 = gunModels.mp5.clone();
-        mp5.position.set(0, 0, 0);
-        mp5.rotation.set(0, 0, 0);
-        weaponGroup.add(mp5);
-    }
-    if (gunModels.shotgun) {
-        const sg = gunModels.shotgun.clone();
-        sg.position.set(0, 0, 0);
-        sg.rotation.set(0, 0, 0);
-        weaponGroup.add(sg);
-    }
-    if (gunModels.sniper) {
-        const sn = gunModels.sniper.clone();
-        sn.position.set(0, 0, 0);
-        sn.rotation.set(0, 0, 0);
-        weaponGroup.add(sn);
-    }
-    if (gunModels.pistol) {
-        const p = gunModels.pistol.clone();
-        p.position.set(0, 0, 0);
-        p.rotation.set(0, 0, 0);
-        weaponGroup.add(p);
-    }
-    if (gunModels.knife) {
-        const k = gunModels.knife.clone();
-        k.position.set(0, 0, 0);
-        k.rotation.set(0, 0, 0);
-        weaponGroup.add(k);
-    }
-
-    // Hide all by default
-    weaponGroup.children.forEach(c => c.visible = false);
-
-    // By default, show the AK-47, hide the others
-    if (weaponGroup.children[0]) weaponGroup.children[0].visible = true;
-    if (weaponGroup.children[1]) weaponGroup.children[1].visible = false;
-    if (weaponGroup.children[2]) weaponGroup.children[2].visible = false;
-
-    armR.add(weaponGroup);
-
-    // Mark for raycast resolution
-    group.userData = { type: 'remotePlayer', id: id, bodyMesh: body };
-    body.userData.remoteId = id;
+    // 4. Save everything to remotePlayers
+    group.userData = { type: 'remotePlayer', id: id };
 
     remotePlayers.set(id, {
         id,
         name,
         mesh: group,
+        idleModel: idleClone,
+        walkModel: walkClone,
+        idleGunWrapper: idleGunWrapper,
+        walkGunWrapper: walkGunWrapper,
         nameTag,
         healthBar,
-        bodyMat,
-        weaponGroup, // ✅ Save reference to the group
         targetPos: new THREE.Vector3(0, 0, 0),
         targetYaw: 0,
         targetHealth: 100,
@@ -439,23 +485,37 @@ export function spawnRemotePlayer(id, name = 'player') {
 
 export function setRemotePlayerWeapon(id, weaponKey) {
     const rp = remotePlayers.get(id);
-    if (!rp || !rp.weaponGroup) return;
+    if (!rp) return;
 
-    const children = rp.weaponGroup.children;
-    // The order is: [ak47, mp5, shotgun, sniper, pistol, knife]
-    const weaponMap = {
-        'ak47': 0,
-        'mp5': 1,
-        'shotgun': 2,
-        'sniper': 3,
-        'pistol': 4,
-        'knife': 5
+    const weaponOrder = ['ak47', 'mp5', 'shotgun', 'sniper', 'pistol', 'knife'];
+    const newIndex = weaponOrder.indexOf(weaponKey);
+    const indexToShow = newIndex !== -1 ? newIndex : 0;
+
+    // 1. Swap the 3D gun model
+    const swapGun = (wrapper) => {
+        if (!wrapper) return;
+        wrapper.children.forEach(c => c.visible = false);
+        if (wrapper.children[indexToShow]) wrapper.children[indexToShow].visible = true;
     };
+    swapGun(rp.idleGunWrapper);
+    swapGun(rp.walkGunWrapper);
+    
+    // 2. Update the Name Tag text
+    // Format the weapon name to uppercase (e.g., 'ak47' -> 'AK-47')
+    const weaponNames = {
+        ak47: 'AK-47', mp5: 'MP5', shotgun: 'SPAS-12', 
+        sniper: 'AWP', pistol: 'Pistol', knife: 'Knife'
+    };
+    const displayWeapon = weaponNames[weaponKey] || '';
 
-    children.forEach(c => c.visible = false);
+    // Remove old tag
+    uiScene.remove(rp.nameTag);
+    if (rp.nameTag.material.map) rp.nameTag.material.map.dispose();
+    if (rp.nameTag.material) rp.nameTag.material.dispose();
 
-    const index = weaponMap[weaponKey];
-    if (children[index]) children[index].visible = true;
+    // Create new tag
+    rp.nameTag = makeNameTagSprite(rp.name, displayWeapon);
+    uiScene.add(rp.nameTag);
 }
 
 function makeHealthBar() {
@@ -497,27 +557,23 @@ export function removeRemotePlayer(id) {
     const rp = remotePlayers.get(id);
     if (!rp) return;
 
-    // 1. Remove the 3D body from the main scene
     scene.remove(rp.mesh);
     rp.mesh.traverse(obj => {
         if (obj.geometry) obj.geometry.dispose();
         if (obj.material) obj.material.dispose();
     });
 
-    // 2. Remove the Name Tag from the UI scene
     if (rp.nameTag) {
         uiScene.remove(rp.nameTag);
         if (rp.nameTag.material.map) rp.nameTag.material.map.dispose();
         if (rp.nameTag.material) rp.nameTag.material.dispose();
     }
 
-    // 3. Remove the Health Bar from the UI scene
     if (rp.healthBar) {
         uiScene.remove(rp.healthBar.group);
         rp.healthBar.dispose();
     }
 
-    // 4. Delete from memory
     remotePlayers.delete(id);
 }
 
@@ -526,19 +582,16 @@ export function updateRemotePlayers(dt) {
     const cam = camera;
 
     remotePlayers.forEach(rp => {
-        // 1. Handle Dead Players (Fall animation / Death animation)
         if (!rp.alive) {
             rp.healthBar.group.visible = false;
             rp.nameTag.visible = false;
 
             if (rp.mesh.userData.walkAction) {
-                // Force speed to 1.5 so we can SEE it working
                 rp.mesh.userData.walkAction.timeScale = 1.5;
             }
             if (rp.mesh.userData.mixer) {
                 rp.mesh.userData.mixer.update(dt);
             }
-            // ----------------------------------------
 
             rp.mesh.position.lerp(rp.targetPos, lerp);
 
@@ -549,26 +602,29 @@ export function updateRemotePlayers(dt) {
             return;
         }
 
-        // 2. Handle Alive Players
-        rp.healthBar.group.visible = true;
-        rp.nameTag.visible = true;
-
-        // Check if the player is moving
         const distToTarget = rp.mesh.position.distanceTo(rp.targetPos);
-        const isMoving = distToTarget > 0.05; // Threshold to prevent jittering
+        const isMoving = distToTarget > 0.05;
 
-        // --- WALKING ANIMATION ---
-        if (rp.mesh.userData.walkAction) {
-            // Play animation if moving (speed 1.5), pause if standing still (speed 0)
-            rp.mesh.userData.walkAction.timeScale = isMoving ? 1.5 : 0;
+        // 2. Swap Idle and Walk Models
+        if (rp.idleModel && rp.walkModel) {
+            if (isMoving) {
+                rp.idleModel.visible = false;
+                rp.walkModel.visible = true;
+            } else {
+                rp.idleModel.visible = true;
+                rp.walkModel.visible = false;
+            }
         }
 
-        // Always update the mixer so the animation frame progresses
-        if (rp.mesh.userData.mixer) {
-            rp.mesh.userData.mixer.update(dt);
+        if (rp.idleModel && rp.idleModel.userData.mixer) {
+            rp.idleModel.userData.mixer.update(dt);
+        }
+        if (rp.walkModel && rp.walkModel.userData.mixer) {
+            rp.walkModel.userData.mixer.timeScale = 1.0;
+            rp.walkModel.userData.mixer.update(dt);
         }
 
-        // 3. Interpolate Position and Rotation
+        // 4. Move and rotate the group
         rp.mesh.position.lerp(rp.targetPos, lerp);
 
         let dy = rp.targetYaw - rp.mesh.rotation.y;
@@ -576,21 +632,17 @@ export function updateRemotePlayers(dt) {
         while (dy < -Math.PI) dy += Math.PI * 2;
         rp.mesh.rotation.y += dy * lerp;
 
-        // 4. Update Name Tag Position (Floating above head)
+        // 5. Update UI positions
         rp.nameTag.position.set(
             rp.mesh.position.x,
-            rp.mesh.position.y + 2.2, // Adjust this if the tag is too low/high
+            rp.mesh.position.y + 2.2,
             rp.mesh.position.z
         );
-
-        // 5. Update Health Bar Position (Floating above Name Tag)
         rp.healthBar.group.position.set(
             rp.mesh.position.x,
-            rp.mesh.position.y + 2.5, // Adjust this if the bar is too low/high
+            rp.mesh.position.y + 2.5,
             rp.mesh.position.z
         );
-
-        // Make health bar face the camera
         if (cam) {
             rp.healthBar.group.quaternion.copy(cam.quaternion);
         }
@@ -600,7 +652,6 @@ export function updateRemotePlayers(dt) {
 export function updateRemotePlayer(id, x, y, z, rx, ry) {
     const rp = remotePlayers.get(id);
     if (!rp) return;
-    // Subtract PLAYER_HEIGHT so the feet touch the ground, not the camera height
     rp.targetPos.set(x, y - PLAYER_HEIGHT, z);
     rp.targetYaw = ry;
 }
@@ -611,11 +662,9 @@ export function hideRemotePlayer(id) {
     rp.alive = false;
     if (rp.healthBar) rp.healthBar.group.visible = false;
 
-    // NEW: Set the animation targets for falling over
-    rp.mesh.userData.targetRotX = -Math.PI / 2; // Fall backwards
-    rp.mesh.userData.targetY = 0.2;             // Sink slightly into the ground
+    rp.mesh.userData.targetRotX = -Math.PI / 2;
+    rp.mesh.userData.targetY = 0.2;
 
-    // We do NOT set rp.mesh.visible = false; immediately, so we can see the fall animation.
 }
 
 export function showRemotePlayer(id, x, y, z) {
@@ -629,7 +678,6 @@ export function showRemotePlayer(id, x, y, z) {
     rp.healthBar?.setHealth(100);
     if (rp.healthBar) rp.healthBar.group.visible = true;
 
-    // NEW: Reset the animation targets
     rp.mesh.rotation.x = 0;
     rp.mesh.userData.targetRotX = 0;
     rp.mesh.userData.targetY = 0;
@@ -663,11 +711,26 @@ export function setRemotePlayerHealth(id, health) {
 
 export function flashRemotePlayer(id) {
     const rp = remotePlayers.get(id);
-    if (!rp) return;
-    rp.bodyMat.color.setHex(0xffffff);
+    if (!rp || !rp.alive) return;
+
+    rp.mesh.traverse((child) => {
+        if (child.isMesh && child.material) {
+            if (!child.userData.originalColor) {
+                child.userData.originalColor = child.material.color.clone();
+            }
+            child.material.color.setHex(0xff0000); // Flash Red
+        }
+    });
+
     clearTimeout(rp._flashTimer);
     rp._flashTimer = setTimeout(() => {
-        if (rp.alive) rp.bodyMat.color.setHex(0x3498db);
+        if (rp.alive) {
+            rp.mesh.traverse((child) => {
+                if (child.isMesh && child.material && child.userData.originalColor) {
+                    child.material.color.copy(child.userData.originalColor);
+                }
+            });
+        }
     }, 100);
 }
 
@@ -742,9 +805,8 @@ export function toggleHitboxes(colliders) {
     const debugMat = new THREE.LineBasicMaterial({ color: 0xff0000 });
 
     for (const c of colliders) {
-        // If it's the ground plane (size 0), draw a flat red square at its Y position
         if (c.isSlope && c.halfSize.x === 0) {
-            const planeGeo = new THREE.PlaneGeometry(120, 120); // Just a visual indicator
+            const planeGeo = new THREE.PlaneGeometry(120, 120);
             const edges = new THREE.EdgesGeometry(planeGeo);
             const line = new THREE.LineSegments(edges, debugMat);
             line.position.copy(c.position);
@@ -753,7 +815,6 @@ export function toggleHitboxes(colliders) {
             continue;
         }
 
-        // Draw the REAL Oriented Bounding Box (OBB)
         const geo = new THREE.BoxGeometry(
             c.halfSize.x * 2,
             c.halfSize.y * 2,
@@ -782,28 +843,57 @@ export function setReloadState(active, progress = 0) {
     reloadState.progress = progress;
 }
 
+export function triggerKnifeSlash() {
+    if (currentGunKey === 'knife') {
+        knifeSlashTime = KNIFE_SLASH_DURATION;
+    }
+}
+
 export function updateViewModel(time, isMoving) {
-    const activeGun = gunModels[currentWeaponKey];
+    if (isHolstering) {
+        switchAnimTime -= 0.016;
+
+        if (switchAnimTime > 0.2) {
+            const activeGun = gunModels[currentGunKey];
+            if (activeGun) {
+                activeGun.position.y -= 0.05;
+                activeGun.rotation.x -= 0.1;
+                activeGun.rotation.z -= 0.05;
+            }
+        }
+        else if (switchAnimTime <= 0.2 && pendingWeaponKey) {
+            for (const k in gunModels) {
+                if (gunModels[k]) gunModels[k].visible = false;
+            }
+            currentGunKey = pendingWeaponKey;
+            if (gunModels[currentGunKey]) gunModels[currentGunKey].visible = true;
+
+            pendingWeaponKey = null;
+        }
+
+        if (switchAnimTime <= 0) {
+            switchAnimTime = 0;
+            isHolstering = false;
+        }
+    }
+
+    const activeGun = gunModels[currentGunKey];
     if (!activeGun) return;
 
-    // Read the base config for the CURRENT gun
-    const config = gunConfigs[currentWeaponKey];
+    const config = gunConfigs[currentGunKey];
 
     let targetX = config.pos[0];
     let targetY = config.pos[1];
     let targetZ = config.pos[2];
-
     let targetRotX = config.rot[0];
     let targetRotY = config.rot[1];
     let targetRotZ = config.rot[2];
 
-    // Walk Bobbing
     if (isMoving) {
         targetX += Math.sin(time * 10) * 0.015;
         targetY += Math.cos(time * 20) * 0.015;
     }
 
-    // Reload Animation
     if (reloadState.active) {
         const t = reloadState.progress;
         let dip = 0, tilt = 0, shake = 0;
@@ -817,16 +907,64 @@ export function updateViewModel(time, isMoving) {
             const p = (t - 0.7) / 0.3;
             dip = (1 - easeInCubic(p)) * 0.4; tilt = (1 - easeInCubic(p)) * 0.9;
         }
-        targetY -= dip; targetRotZ = tilt; targetX += shake;
+        targetY -= dip;
+        targetRotZ += tilt;
+        targetX += shake;
     }
 
-    // --- APPLY RECOIL & RECOVERY ---
-    // Smoothly return the recoil values to 0
+    // 3. Knife Slash Animation
+    if (knifeSlashTime > 0) {
+        knifeSlashTime -= 0.016;
+        if (knifeSlashTime < 0) knifeSlashTime = 0;
+
+        const progress = 1 - (knifeSlashTime / KNIFE_SLASH_DURATION); // 0 to 1
+
+        // Sine wave for the slash curve (0 -> 1 -> 0)
+        const slashCurve = Math.sin(progress * Math.PI);
+
+        // 1. Move the knife from bottom-right (0.5, -0.5) towards top-left
+        targetX -= slashCurve * 0.1;  // Swing left towards center
+        targetY += slashCurve * 0.1;  // Swing up
+
+        // 2. Push it slightly forward so it feels like a stab
+        targetZ -= slashCurve * 0.1;
+
+        // 3. Rotate the blade to slash
+        // We reduce the X rotation (Math.PI/4) to bring the blade up flat
+        targetRotX -= slashCurve * 1.0;
+
+        // We add Z rotation to tilt the blade as it cuts
+        targetRotZ -= slashCurve * 0.5;
+
+        // We twist the handle slightly
+        targetRotY += slashCurve * 0.5;
+    }
+
+    if (isHolstering) {
+        const totalDuration = 0.4;
+        const progress = 1 - (switchAnimTime / totalDuration);
+
+        if (progress < 0.5) {
+            const t = progress * 2;
+            const ease = easeInCubic(t);
+            targetY -= ease * 0.6;
+            targetX += ease * 0.1;
+            targetRotX -= ease * 1.5;
+            targetRotZ -= ease * 0.5;
+        } else {
+            const t = (progress - 0.5) * 2;
+            const ease = easeOutCubic(t);
+            targetY -= (1 - ease) * 0.6;
+            targetX += (1 - ease) * 0.1;
+            targetRotX -= (1 - ease) * 1.5;
+            targetRotZ -= (1 - ease) * 0.5;
+        }
+    }
+
     const recoverySpeed = 10;
     gunRecoilPos.lerp(new THREE.Vector3(0, 0, 0), recoverySpeed * 0.016);
     gunRecoilRot.lerp(new THREE.Vector3(0, 0, 0), recoverySpeed * 0.016);
 
-    // Add recoil to targets
     targetX += gunRecoilPos.x;
     targetY += gunRecoilPos.y;
     targetZ += gunRecoilPos.z;
@@ -844,15 +982,12 @@ export function updateViewModel(time, isMoving) {
 }
 
 export function kickGun(damage) {
-    // The heavier the damage, the harder the kick
     const force = (damage / 25) * 0.05;
 
-    // Kick it backwards (Z) and up (Y), and tilt it up (X)
     gunRecoilPos.z += force;
     gunRecoilPos.y += force * 0.5;
     gunRecoilRot.x += force * 2.0;
 
-    // Slight random horizontal shake
     gunRecoilRot.y += (Math.random() - 0.5) * force;
 }
 

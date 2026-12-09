@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import {
     getCamera, getClock, toggleHitboxes, getLoadedMeshes,
     spawnBulletTracer,
-    getRemotePlayerMeshes, findRemoteIdByObject, kickGun
+    getRemotePlayerMeshes, findRemoteIdByObject, kickGun,
+    remotePlayers
 } from './renderer.js';
 import { soundManager, syncManager, isGameActive } from './main.js';
 
@@ -21,6 +22,7 @@ const GRAVITY = 30;
 const JUMP_FORCE = 11;
 const MOVE_SPEED = 12;
 const STEP_HEIGHT = 0.6;
+const MIN_DISTANCE = PLAYER_RADIUS * 2;
 
 const SLIDE_SPEED = 22;
 const SLIDE_DURATION = 0.55;
@@ -255,8 +257,8 @@ function shoot() {
 
         kickGun(weapon.damage);
     } else {
-        // Melee sound
-        soundManager.play('shoot', 0.5, 0.9 + Math.random() * 0.2);
+        soundManager.play('sword_attack', 0.5, 0.9 + Math.random() * 0.2);
+        import('./renderer.js').then(m => m.triggerKnifeSlash());
     }
 
     const crosshair = document.getElementById('crosshair-container');
@@ -395,12 +397,7 @@ export function initGame(mapData) {
     colliders = collidableMeshes.map(mesh => buildOBB(mesh));
     spawnPoints = mapData.spawnPoints || [];
 
-    const sp = spawnPoints[0];
-    let spawnPos = new THREE.Vector3(0, 1.7, 0);
-    if (sp && sp.position) {
-        if (Array.isArray(sp.position)) spawnPos.set(sp.position[0], sp.position[1], sp.position[2]);
-        else spawnPos.set(sp.position.x, sp.position.y, sp.position.z);
-    }
+    const spawnPos = getRandomSpawnPoint(spawnPoints);
 
     localPlayer = {
         position: spawnPos,
@@ -659,14 +656,39 @@ export function updateGame() {
     let nextZ = localPlayer.position.z + moveZ;
     let feetY = localPlayer.position.y - PLAYER_HEIGHT;
 
+    // 1. Resolve Map Collisions (Walls, Floors, Stairs)
     const resolved = resolveCollisions(nextX, feetY, nextZ, localPlayer.onGround);
     nextX = resolved.x;
     nextZ = resolved.z;
     feetY = resolved.y;
 
+    // 2. Resolve Player vs Player Collisions
+    const PLAYER_RADIUS = 0.4;
+    const MIN_DISTANCE = PLAYER_RADIUS * 2; // 0.8 units
+
+    remotePlayers.forEach(rp => {
+        if (!rp.alive) return;
+
+        const dx = nextX - rp.mesh.position.x;
+        const dz = nextZ - rp.mesh.position.z;
+
+        // Optimization: Skip Math.sqrt if the player is far away
+        const distSq = dx * dx + dz * dz;
+
+        if (distSq < MIN_DISTANCE * MIN_DISTANCE && distSq > 0.001) {
+            const dist = Math.sqrt(distSq);
+            const pushX = (dx / dist) * (MIN_DISTANCE - dist);
+            const pushZ = (dz / dist) * (MIN_DISTANCE - dist);
+
+            nextX += pushX;
+            nextZ += pushZ;
+        }
+    });
+
     localPlayer.position.x = nextX;
     localPlayer.position.z = nextZ;
 
+    // 3. Apply Vertical Movement (Jumping and Gravity)
     if (resolved.stepped) {
         localPlayer.position.y = feetY + PLAYER_HEIGHT;
         localPlayer.onGround = true;
@@ -684,6 +706,7 @@ export function updateGame() {
     localPlayer.velocityY -= GRAVITY * dt;
     let nextY = localPlayer.position.y + (localPlayer.velocityY * dt);
 
+    // Ceiling Collision
     if (localPlayer.velocityY > 0) {
         for (const c of colliders) {
             if (c.isSlope) continue;
@@ -699,6 +722,7 @@ export function updateGame() {
         }
     }
 
+    // Ground Collision
     if (nextY - PLAYER_HEIGHT <= groundY) {
         nextY = groundY + PLAYER_HEIGHT;
         localPlayer.velocityY = 0;
@@ -709,11 +733,12 @@ export function updateGame() {
 
     localPlayer.position.y = nextY;
 
-    // --- 1. RECOIL RECOVERY ---
+    // --- CAMERA EFFECTS ---
+    // 1. Recoil Recovery
     recoilPitch -= recoilPitch * RECOIL_RECOVERY * dt;
     recoilYaw -= recoilYaw * RECOIL_RECOVERY * dt;
 
-    // --- 2. SCREEN SHAKE DECAY ---
+    // 2. Screen Shake Decay
     if (shakeIntensity > 0) {
         shakeIntensity -= SHAKE_DECAY * dt;
         if (shakeIntensity < 0) shakeIntensity = 0;
@@ -725,49 +750,38 @@ export function updateGame() {
     const shakePitch = (Math.random() - 0.5) * 0.1 * shakeIntensity;
     const shakeYaw = (Math.random() - 0.5) * 0.1 * shakeIntensity;
 
+    // 3. Camera Bobbing
     const isMoving = Math.hypot(moveX, moveZ) > 0.01 && localPlayer.onGround;
 
     let bobY = 0;
     let bobX = 0;
 
     if (isMoving) {
-        // Advance the timer. 
-        // 1 full cycle = 2 footsteps (left foot, right foot)
         bobTimer += dt * BOB_SPEED;
-
-        // Use absolute sine to create a sharp "bounce" when the foot hits the ground
-        // Math.abs(Math.sin(x)) creates a bouncy curve instead of a smooth wave
         const stepCurveY = Math.abs(Math.sin(bobTimer));
-
-        // Only move down. Real FPS games dip the camera on footsteps, not raise it.
         bobY = -(stepCurveY * BOB_AMOUNT);
-
-        // Side-to-side sway is very subtle
         bobX = Math.sin(bobTimer * 0.5) * (BOB_AMOUNT * 0.3);
     } else {
         bobTimer = 0;
     }
 
-    // --- 4. SLIDING EYE OFFSET ---
+    // 4. Sliding Eye Offset
     const targetEyeOffset = isSliding ? (SLIDE_HEIGHT - PLAYER_HEIGHT) : 0;
     if (localPlayer._eyeOffset === undefined) localPlayer._eyeOffset = 0;
     localPlayer._eyeOffset += (targetEyeOffset - localPlayer._eyeOffset) * Math.min(1, dt * 18);
 
-    // --- 5. APPLY EVERYTHING TO THE CAMERA ---
+    // --- APPLY EVERYTHING TO THE CAMERA ---
     camera.position.copy(localPlayer.position);
 
-    // Apply Bobbing + Shake + Slide
     camera.position.x += bobX + shakeX;
     camera.position.y += bobY + shakeY + localPlayer._eyeOffset;
     camera.position.z += shakeZ;
 
-    // Apply Rotations (Mouse look + Recoil + Shake)
-    // NO BOB ROLL! The horizon stays flat.
     camera.rotation.order = 'YXZ';
     camera.rotation.y = yaw + recoilYaw + shakeYaw;
     camera.rotation.x = pitch + recoilPitch + shakePitch;
-    // camera.rotation.z = 0; // We removed this entirely
 
+    // Auto-fire
     const currentWeapon = WEAPONS[currentWeaponKey];
     if (isMouseDown && !isMobile && !isReloading && currentWeapon.isAuto) {
         shoot();
@@ -817,9 +831,29 @@ export function onLocalDeath() {
     });
 }
 
+function getRandomSpawnPoint(spawnPoints) {
+    if (!spawnPoints || spawnPoints.length === 0) {
+        // Fallback if there are no spawn points
+        return new THREE.Vector3(0, 1.7, 0);
+    }
+
+    // Pick a random index from the spawnPoints array
+    const randomIndex = Math.floor(Math.random() * spawnPoints.length);
+    const sp = spawnPoints[randomIndex];
+
+    // Handle both array [x, y, z] and object {x, y, z} formats
+    if (Array.isArray(sp.position)) {
+        return new THREE.Vector3(sp.position[0], sp.position[1], sp.position[2]);
+    } else {
+        return new THREE.Vector3(sp.position.x, sp.position.y, sp.position.z);
+    }
+}
+
 export function onLocalRespawn(x, y, z) {
     if (!localPlayer) return;
-    localPlayer.position.set(x, y, z);
+    const randomSpawn = getRandomSpawnPoint(spawnPoints);
+
+    localPlayer.position.set(randomSpawn.x, randomSpawn.y, randomSpawn.z);
     localPlayer.velocityY = 0;
     localPlayer.onGround = false;
     localPlayer.alive = true;
@@ -837,7 +871,7 @@ export function onLocalRespawn(x, y, z) {
 
     import('./renderer.js').then(m => {
         m.setReloadState?.(false, 0);
-        m.setViewWeapon?.('ak47');
+        m.setViewWeapon('ak47');
     });
 
     const cam = getCamera();

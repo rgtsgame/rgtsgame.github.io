@@ -1,7 +1,7 @@
 // characterPreview.js
 import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 let previewRenderer, previewScene, previewCamera;
 let characterGroup;
@@ -13,47 +13,38 @@ export function initCharacterPreview(canvasId = 'character-preview') {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
 
-    const w = canvas.clientWidth  || 320;
+    const w = canvas.clientWidth || 320;
     const h = canvas.clientHeight || 420;
 
-    previewRenderer = new THREE.WebGLRenderer({
-        canvas,
-        antialias: true,
-        alpha: true, 
-    });
+    previewRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     previewRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     previewRenderer.setSize(w, h, false);
     previewRenderer.shadowMap.enabled = true;
     previewRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     previewScene = new THREE.Scene();
+
     previewCamera = new THREE.PerspectiveCamera(35, w / h, 0.1, 100);
     previewCamera.position.set(0, 1.5, 4.5);
     previewCamera.lookAt(0, 1.0, 0);
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x334455, 0.9);
-    previewScene.add(hemi);
-
+    // Lights
+    previewScene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 0.9));
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
     keyLight.position.set(3, 5, 4);
     keyLight.castShadow = true;
     previewScene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xed8e18, 1.2);
-    rimLight.position.set(-3, 2, -2);
-    previewScene.add(rimLight);
-
-    const dracoLoader = new DRACOLoader();
-    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+    const fbxLoader = new FBXLoader();
     const gltfLoader = new GLTFLoader();
-    gltfLoader.setDRACOLoader(dracoLoader);
 
-    gltfLoader.load('https://rgtsgame.github.io/models/soldier.glb', (gltf) => {
-        characterGroup = gltf.scene;
-        
-        characterGroup.scale.set(1.2, 1.2, 1.2);
+    // 1. Load the Idle Character
+    fbxLoader.load('https://rgtsgame.github.io/models/Idle.fbx', (fbx) => {
+        characterGroup = fbx;
+
+        characterGroup.scale.set(0.025, 0.025, 0.025);
         characterGroup.position.set(0, 0, 0);
-        characterGroup.rotation.y = Math.PI / 4;
+        characterGroup.rotation.y = Math.PI / 3;
 
         characterGroup.traverse((child) => {
             if (child.isMesh) {
@@ -62,33 +53,51 @@ export function initCharacterPreview(canvasId = 'character-preview') {
             }
         });
 
-        if (gltf.animations.length > 0) {
+        // Play the Idle animation
+        if (fbx.animations.length > 0) {
             mixer = new THREE.AnimationMixer(characterGroup);
-            const action = mixer.clipAction(gltf.animations[0]);
+            const action = mixer.clipAction(fbx.animations[0]);
             action.play();
         }
 
         previewScene.add(characterGroup);
-    });
 
-    const onResize = () => {
-        const nw = canvas.clientWidth  || 320;
-        const nh = canvas.clientHeight || 420;
-        previewRenderer.setSize(nw, nh, false);
-        previewCamera.aspect = nw / nh;
-        previewCamera.updateProjectionMatrix();
-    };
-    addEventListener('resize', onResize);
+        // 2. Load the AK-47 and attach it to the right hand
+        gltfLoader.load('https://rgtsgame.github.io/models/ak-47.glb', (gunGltf) => {
+            const akGun = gunGltf.scene;
+
+            // Find the wrist bone
+            let rightHandBone = null;
+            characterGroup.traverse((child) => {
+                if (child.isBone && child.name === 'mixamorigRightHand') {
+                    rightHandBone = child;
+                }
+            });
+
+            if (rightHandBone) {
+                const gunWrapper = new THREE.Group();
+
+                gunWrapper.scale.set(1, 1, 1);
+
+                akGun.scale.set(5, 5, 5);
+
+                akGun.position.set(0.05, 0.8, -1.8);
+
+                akGun.rotation.set(Math.PI / 2, Math.PI, Math.PI / 2);
+                
+                gunWrapper.add(akGun);
+                rightHandBone.add(gunWrapper);
+            }
+        });
+    });
 
     clock = new THREE.Clock();
     animate();
 }
 
-// NEW: Call this from your mouse move event!
 export function updatePreviewRotation(deltaX) {
     if (characterGroup) {
-        // Adjust the 0.01 multiplier to make it spin faster or slower
-        characterGroup.rotation.y += deltaX * 0.01; 
+        characterGroup.rotation.y += deltaX * 0.01;
     }
 }
 
@@ -107,22 +116,5 @@ export function stopCharacterPreview() {
     if (animId !== null) {
         cancelAnimationFrame(animId);
         animId = null;
-    }
-}
-
-export function disposeCharacterPreview() {
-    stopCharacterPreview();
-    if (previewScene) {
-        previewScene.traverse(obj => {
-            if (obj.geometry) obj.geometry.dispose();
-            if (obj.material) {
-                if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
-                else obj.material.dispose();
-            }
-        });
-    }
-    if (previewRenderer) {
-        previewRenderer.dispose();
-        previewRenderer = null;
     }
 }

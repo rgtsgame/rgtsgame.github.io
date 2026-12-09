@@ -1,1463 +1,3946 @@
 {
-  "meta": {
-    "name": "custom_map_skyway_hub",
-    "version": 4
-  },
-  "spawnPoints": [
-    { "id": "sp_center_1", "position": [0, 1.6, 0], "rotation": 0 },
-    { "id": "sp_center_2", "position": [-8, 1.6, -8], "rotation": 0.785 },
-    { "id": "sp_center_3", "position": [8, 1.6, 8], "rotation": -2.356 },
-    { "id": "sp_center_4", "position": [-8, 1.6, 8], "rotation": 2.356 },
-    { "id": "sp_center_5", "position": [8, 1.6, -8], "rotation": -0.785 },
-    { "id": "sp_center_6", "position": [0, 1.6, 12], "rotation": 3.1416 },
-    { "id": "sp_center_7", "position": [0, 1.6, -12], "rotation": 0 },
-    { "id": "sp_center_8", "position": [12, 1.6, 0], "rotation": 1.5708 }
-  ],
-  "meshes": [
-    {
-      "id": "ground_main",
-      "type": "plane",
-      "size": [200, 200],
-      "position": [0, 0, 0],
-      "rotation": [-1.5708, 0, 0],
-      "material": { "color": "#3b5a2a" },
-      "collidable": false
-    },
-    {
-      "id": "ground_center_hub",
-      "type": "plane",
-      "size": [40, 40],
-      "position": [0, 0.03, 0],
-      "rotation": [-1.5708, 0, 0],
-      "material": { "color": "#7a8b6a" },
-      "collidable": false
-    },
-    {
-      "id": "ground_center_marking",
-      "type": "plane",
-      "size": [24, 24],
-      "position": [0, 0.05, 0],
-      "rotation": [-1.5708, 0, 0],
-      "material": { "color": "#9aa88a" },
-      "collidable": false
-    },
-    {
-      "id": "border_wall_s",
-      "type": "box",
-      "size": [200, 20, 3],
-      "position": [0, 10, 100],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#1f2a30" },
-      "collidable": true
-    },
-    {
-      "id": "border_wall_n",
-      "type": "box",
-      "size": [200, 20, 3],
-      "position": [0, 10, -100],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#1f2a30" },
-      "collidable": true
-    },
-    {
-      "id": "border_wall_w",
-      "type": "box",
-      "size": [3, 20, 200],
-      "position": [-100, 10, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#1f2a30" },
-      "collidable": true
-    },
-    {
-      "id": "border_wall_e",
-      "type": "box",
-      "size": [3, 20, 200],
-      "position": [100, 10, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#1f2a30" },
-      "collidable": true
-    },
-    {
-      "id": "hub_edge_cover_nw",
-      "type": "box",
-      "size": [10, 1.2, 2],
-      "position": [-20, 0.6, -20],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#a0a8a0" },
-      "collidable": true
-    },
-    {
-      "id": "hub_edge_cover_ne",
-      "type": "box",
-      "size": [10, 1.2, 2],
-      "position": [20, 0.6, -20],
-      "rotation": [0, -0.785, 0],
-      "material": { "color": "#a0a8a0" },
-      "collidable": true
-    },
-    {
-      "id": "hub_edge_cover_sw",
-      "type": "box",
-      "size": [10, 1.2, 2],
-      "position": [-20, 0.6, 20],
-      "rotation": [0, -0.785, 0],
-      "material": { "color": "#a0a8a0" },
-      "collidable": true
-    },
-    {
-      "id": "hub_edge_cover_se",
-      "type": "box",
-      "size": [10, 1.2, 2],
-      "position": [20, 0.6, 20],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#a0a8a0" },
-      "collidable": true
-    },
-    {
-      "id": "hub_lamp_post_n",
-      "type": "box",
-      "size": [0.3, 7, 0.3],
-      "position": [0, 3.5, -19],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#ffcc80" },
-      "collidable": false
-    },
-    {
-      "id": "hub_lamp_post_s",
-      "type": "box",
-      "size": [0.3, 7, 0.3],
-      "position": [0, 3.5, 19],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#ffcc80" },
-      "collidable": false
-    },
-    {
-      "id": "hub_lamp_post_e",
-      "type": "box",
-      "size": [0.3, 7, 0.3],
-      "position": [19, 3.5, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#ffcc80" },
-      "collidable": false
-    },
-    {
-      "id": "hub_lamp_post_w",
-      "type": "box",
-      "size": [0.3, 7, 0.3],
-      "position": [-19, 3.5, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#ffcc80" },
-      "collidable": false
-    },
-    {
-      "id": "skyway_deck_ns",
-      "type": "box",
-      "size": [8, 0.5, 120],
-      "position": [0, 10, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_deck_ew",
-      "type": "box",
-      "size": [120, 0.5, 8],
-      "position": [0, 10, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_rail_ns_w",
-      "type": "box",
-      "size": [0.4, 1.2, 120],
-      "position": [-4.2, 10.85, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#9fa8da" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_rail_ns_e",
-      "type": "box",
-      "size": [0.4, 1.2, 120],
-      "position": [4.2, 10.85, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#9fa8da" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_rail_ew_n",
-      "type": "box",
-      "size": [120, 1.2, 0.4],
-      "position": [0, 10.85, -4.2],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#9fa8da" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_rail_ew_s",
-      "type": "box",
-      "size": [120, 1.2, 0.4],
-      "position": [0, 10.85, 4.2],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#9fa8da" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_pillar_n1",
-      "type": "box",
-      "size": [0.8, 10, 0.8],
-      "position": [0, 5, -40],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#3f51b5" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_pillar_n2",
-      "type": "box",
-      "size": [0.8, 10, 0.8],
-      "position": [0, 5, -80],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#3f51b5" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_pillar_s1",
-      "type": "box",
-      "size": [0.8, 10, 0.8],
-      "position": [0, 5, 40],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#3f51b5" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_pillar_s2",
-      "type": "box",
-      "size": [0.8, 10, 0.8],
-      "position": [0, 5, 80],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#3f51b5" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_pillar_e1",
-      "type": "box",
-      "size": [0.8, 10, 0.8],
-      "position": [40, 5, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#3f51b5" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_pillar_e2",
-      "type": "box",
-      "size": [0.8, 10, 0.8],
-      "position": [80, 5, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#3f51b5" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_pillar_w1",
-      "type": "box",
-      "size": [0.8, 10, 0.8],
-      "position": [-40, 5, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#3f51b5" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_pillar_w2",
-      "type": "box",
-      "size": [0.8, 10, 0.8],
-      "position": [-80, 5, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#3f51b5" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_cover_ns_1",
-      "type": "box",
-      "size": [3, 1.2, 2],
-      "position": [-2, 10.85, -30],
-      "rotation": [0, 0.4, 0],
-      "material": { "color": "#7986cb" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_cover_ns_2",
-      "type": "box",
-      "size": [3, 1.2, 2],
-      "position": [2, 10.85, -10],
-      "rotation": [0, -0.3, 0],
-      "material": { "color": "#7986cb" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_cover_ns_3",
-      "type": "box",
-      "size": [3, 1.2, 2],
-      "position": [-2, 10.85, 12],
-      "rotation": [0, 0.5, 0],
-      "material": { "color": "#7986cb" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_cover_ns_4",
-      "type": "box",
-      "size": [3, 1.2, 2],
-      "position": [2, 10.85, 34],
-      "rotation": [0, -0.6, 0],
-      "material": { "color": "#7986cb" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_cover_ew_1",
-      "type": "box",
-      "size": [2, 1.2, 3],
-      "position": [-34, 10.85, -2],
-      "rotation": [0, 0.2, 0],
-      "material": { "color": "#7986cb" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_cover_ew_2",
-      "type": "box",
-      "size": [2, 1.2, 3],
-      "position": [-12, 10.85, 2],
-      "rotation": [0, 0.7, 0],
-      "material": { "color": "#7986cb" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_cover_ew_3",
-      "type": "box",
-      "size": [2, 1.2, 3],
-      "position": [14, 10.85, -2],
-      "rotation": [0, -0.4, 0],
-      "material": { "color": "#7986cb" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_cover_ew_4",
-      "type": "box",
-      "size": [2, 1.2, 3],
-      "position": [36, 10.85, 2],
-      "rotation": [0, -0.2, 0],
-      "material": { "color": "#7986cb" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_light_ns_1",
-      "type": "box",
-      "size": [0.3, 0.3, 0.3],
-      "position": [3.8, 11.3, -40],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#fff59d" },
-      "collidable": false
-    },
-    {
-      "id": "skyway_light_ns_2",
-      "type": "box",
-      "size": [0.3, 0.3, 0.3],
-      "position": [-3.8, 11.3, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#fff59d" },
-      "collidable": false
-    },
-    {
-      "id": "skyway_light_ns_3",
-      "type": "box",
-      "size": [0.3, 0.3, 0.3],
-      "position": [3.8, 11.3, 40],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#fff59d" },
-      "collidable": false
-    },
-    {
-      "id": "skyway_light_ew_1",
-      "type": "box",
-      "size": [0.3, 0.3, 0.3],
-      "position": [-40, 11.3, 3.8],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#fff59d" },
-      "collidable": false
-    },
-    {
-      "id": "skyway_light_ew_2",
-      "type": "box",
-      "size": [0.3, 0.3, 0.3],
-      "position": [0, 11.3, -3.8],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#fff59d" },
-      "collidable": false
-    },
-    {
-      "id": "skyway_light_ew_3",
-      "type": "box",
-      "size": [0.3, 0.3, 0.3],
-      "position": [40, 11.3, -3.8],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#fff59d" },
-      "collidable": false
-    },
-    {
-      "id": "skyway_access_n_tower",
-      "type": "box",
-      "size": [8, 10, 8],
-      "position": [0, 5, -70],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#3949ab" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_n_ramp_1",
-      "type": "box",
-      "size": [8, 1.25, 4],
-      "position": [0, 0.625, -60],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_n_ramp_2",
-      "type": "box",
-      "size": [8, 2.5, 4],
-      "position": [0, 1.25, -56],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_n_ramp_3",
-      "type": "box",
-      "size": [8, 3.75, 4],
-      "position": [0, 1.875, -52],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_n_ramp_4",
-      "type": "box",
-      "size": [8, 5, 4],
-      "position": [0, 2.5, -48],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_n_ramp_5",
-      "type": "box",
-      "size": [8, 6.25, 4],
-      "position": [0, 3.125, -44],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_n_ramp_6",
-      "type": "box",
-      "size": [8, 7.5, 4],
-      "position": [0, 3.75, -40],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_n_ramp_7",
-      "type": "box",
-      "size": [8, 8.75, 4],
-      "position": [0, 4.375, -36],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_n_ramp_8",
-      "type": "box",
-      "size": [8, 10, 4],
-      "position": [0, 5, -32],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_s_tower",
-      "type": "box",
-      "size": [8, 10, 8],
-      "position": [0, 5, 70],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#3949ab" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_s_ramp_1",
-      "type": "box",
-      "size": [8, 1.25, 4],
-      "position": [0, 0.625, 60],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_s_ramp_2",
-      "type": "box",
-      "size": [8, 2.5, 4],
-      "position": [0, 1.25, 56],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_s_ramp_3",
-      "type": "box",
-      "size": [8, 3.75, 4],
-      "position": [0, 1.875, 52],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_s_ramp_4",
-      "type": "box",
-      "size": [8, 5, 4],
-      "position": [0, 2.5, 48],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_s_ramp_5",
-      "type": "box",
-      "size": [8, 6.25, 4],
-      "position": [0, 3.125, 44],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_s_ramp_6",
-      "type": "box",
-      "size": [8, 7.5, 4],
-      "position": [0, 3.75, 40],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_s_ramp_7",
-      "type": "box",
-      "size": [8, 8.75, 4],
-      "position": [0, 4.375, 36],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_s_ramp_8",
-      "type": "box",
-      "size": [8, 10, 4],
-      "position": [0, 5, 32],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_e_tower",
-      "type": "box",
-      "size": [8, 10, 8],
-      "position": [70, 5, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#3949ab" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_e_ramp_1",
-      "type": "box",
-      "size": [4, 1.25, 8],
-      "position": [60, 0.625, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_e_ramp_2",
-      "type": "box",
-      "size": [4, 2.5, 8],
-      "position": [56, 1.25, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_e_ramp_3",
-      "type": "box",
-      "size": [4, 3.75, 8],
-      "position": [52, 1.875, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_e_ramp_4",
-      "type": "box",
-      "size": [4, 5, 8],
-      "position": [48, 2.5, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_e_ramp_5",
-      "type": "box",
-      "size": [4, 6.25, 8],
-      "position": [44, 3.125, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_e_ramp_6",
-      "type": "box",
-      "size": [4, 7.5, 8],
-      "position": [40, 3.75, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_e_ramp_7",
-      "type": "box",
-      "size": [4, 8.75, 8],
-      "position": [36, 4.375, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_e_ramp_8",
-      "type": "box",
-      "size": [4, 10, 8],
-      "position": [32, 5, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_w_tower",
-      "type": "box",
-      "size": [8, 10, 8],
-      "position": [-70, 5, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#3949ab" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_w_ramp_1",
-      "type": "box",
-      "size": [4, 1.25, 8],
-      "position": [-60, 0.625, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_w_ramp_2",
-      "type": "box",
-      "size": [4, 2.5, 8],
-      "position": [-56, 1.25, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_w_ramp_3",
-      "type": "box",
-      "size": [4, 3.75, 8],
-      "position": [-52, 1.875, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_w_ramp_4",
-      "type": "box",
-      "size": [4, 5, 8],
-      "position": [-48, 2.5, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_w_ramp_5",
-      "type": "box",
-      "size": [4, 6.25, 8],
-      "position": [-44, 3.125, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_w_ramp_6",
-      "type": "box",
-      "size": [4, 7.5, 8],
-      "position": [-40, 3.75, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_w_ramp_7",
-      "type": "box",
-      "size": [4, 8.75, 8],
-      "position": [-36, 4.375, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_access_w_ramp_8",
-      "type": "box",
-      "size": [4, 10, 8],
-      "position": [-32, 5, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#5c6bc0" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_platform_n",
-      "type": "box",
-      "size": [12, 0.5, 12],
-      "position": [0, 10, -70],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#7986cb" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_platform_s",
-      "type": "box",
-      "size": [12, 0.5, 12],
-      "position": [0, 10, 70],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#7986cb" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_platform_e",
-      "type": "box",
-      "size": [12, 0.5, 12],
-      "position": [70, 10, 0],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#7986cb" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_platform_w",
-      "type": "box",
-      "size": [12, 0.5, 12],
-      "position": [-70, 10, 0],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#7986cb" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_platform_rail_n_1",
-      "type": "box",
-      "size": [12, 1.2, 0.4],
-      "position": [0, 10.85, -75.8],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#9fa8da" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_platform_rail_n_2",
-      "type": "box",
-      "size": [12, 1.2, 0.4],
-      "position": [0, 10.85, -64.2],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#9fa8da" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_platform_rail_s_1",
-      "type": "box",
-      "size": [12, 1.2, 0.4],
-      "position": [0, 10.85, 75.8],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#9fa8da" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_platform_rail_s_2",
-      "type": "box",
-      "size": [12, 1.2, 0.4],
-      "position": [0, 10.85, 64.2],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#9fa8da" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_platform_rail_e_1",
-      "type": "box",
-      "size": [0.4, 1.2, 12],
-      "position": [75.8, 10.85, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#9fa8da" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_platform_rail_e_2",
-      "type": "box",
-      "size": [0.4, 1.2, 12],
-      "position": [64.2, 10.85, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#9fa8da" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_platform_rail_w_1",
-      "type": "box",
-      "size": [0.4, 1.2, 12],
-      "position": [-75.8, 10.85, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#9fa8da" },
-      "collidable": true
-    },
-    {
-      "id": "skyway_platform_rail_w_2",
-      "type": "box",
-      "size": [0.4, 1.2, 12],
-      "position": [-64.2, 10.85, 0],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#9fa8da" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_wall_a",
-      "type": "box",
-      "size": [26, 10, 2],
-      "position": [-70, 5, 70],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#b71c1c" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_wall_b",
-      "type": "box",
-      "size": [2, 10, 26],
-      "position": [-70, 5, 82],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#b71c1c" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_wall_c",
-      "type": "box",
-      "size": [20, 10, 2],
-      "position": [-82, 5, 60],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#8e0000" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_cover_1",
-      "type": "box",
-      "size": [8, 1.2, 4],
-      "position": [-64, 0.6, 64],
-      "rotation": [0, 0.5, 0],
-      "material": { "color": "#ef5350" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_cover_2",
-      "type": "box",
-      "size": [4, 2.4, 4],
-      "position": [-78, 1.2, 74],
-      "rotation": [0, -0.3, 0],
-      "material": { "color": "#e53935" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_stack_base",
-      "type": "box",
-      "size": [5, 1, 5],
-      "position": [-60, 0.5, 82],
-      "rotation": [0, 0.3, 0],
-      "material": { "color": "#ff7043" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_stack_mid",
-      "type": "box",
-      "size": [4, 1, 4],
-      "position": [-60, 1.5, 82],
-      "rotation": [0, 0.6, 0],
-      "material": { "color": "#ff8a65" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_stack_top",
-      "type": "box",
-      "size": [3, 1, 3],
-      "position": [-60, 2.5, 82],
-      "rotation": [0, 0.9, 0],
-      "material": { "color": "#ffab91" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_catwalk",
-      "type": "box",
-      "size": [3, 0.5, 22],
-      "position": [-84, 6, 70],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#e53935" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_catwalk_support_1",
-      "type": "box",
-      "size": [0.6, 6, 0.6],
-      "position": [-84, 3, 60],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#ff7043" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_catwalk_support_2",
-      "type": "box",
-      "size": [0.6, 6, 0.6],
-      "position": [-84, 3, 80],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#ff7043" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_truck_body",
-      "type": "box",
-      "size": [10, 3.5, 4],
-      "position": [-74, 1.75, 88],
-      "rotation": [0, 0.79, 0],
-      "material": { "color": "#d32f2f" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_truck_cab",
-      "type": "box",
-      "size": [4, 2.5, 4],
-      "position": [-69, 1.25, 92],
-      "rotation": [0, 0.79, 0],
-      "material": { "color": "#b71c1c" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_container_1",
-      "type": "box",
-      "size": [14, 3, 5],
-      "position": [-56, 1.5, 88],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#e53935" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_container_2",
-      "type": "box",
-      "size": [12, 3, 5],
-      "position": [-52, 1.5, 78],
-      "rotation": [0, 1.57, 0],
-      "material": { "color": "#c62828" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_sniper_perch",
-      "type": "box",
-      "size": [8, 8, 8],
-      "position": [-90, 4, 90],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#7f0000" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_ramp_1",
-      "type": "box",
-      "size": [5, 0.8, 5],
-      "position": [-70, 0.4, 58],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#ef5350" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_ramp_2",
-      "type": "box",
-      "size": [5, 1.6, 5],
-      "position": [-75, 0.8, 58],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#ef5350" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_ramp_3",
-      "type": "box",
-      "size": [5, 2.4, 5],
-      "position": [-80, 1.2, 58],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#ef5350" },
-      "collidable": true
-    },
-    {
-      "id": "t1_ground_hq_ramp_4",
-      "type": "box",
-      "size": [5, 3.2, 5],
-      "position": [-85, 1.6, 58],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#ef5350" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_wall_a",
-      "type": "box",
-      "size": [26, 10, 2],
-      "position": [70, 5, -70],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#0d47a1" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_wall_b",
-      "type": "box",
-      "size": [2, 10, 26],
-      "position": [70, 5, -82],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#0d47a1" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_wall_c",
-      "type": "box",
-      "size": [20, 10, 2],
-      "position": [82, 5, -60],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#082f6b" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_cover_1",
-      "type": "box",
-      "size": [8, 1.2, 4],
-      "position": [64, 0.6, -64],
-      "rotation": [0, 0.5, 0],
-      "material": { "color": "#42a5f5" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_cover_2",
-      "type": "box",
-      "size": [4, 2.4, 4],
-      "position": [78, 1.2, -74],
-      "rotation": [0, -0.3, 0],
-      "material": { "color": "#1e88e5" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_stack_base",
-      "type": "box",
-      "size": [5, 1, 5],
-      "position": [60, 0.5, -82],
-      "rotation": [0, 0.3, 0],
-      "material": { "color": "#4fc3f7" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_stack_mid",
-      "type": "box",
-      "size": [4, 1, 4],
-      "position": [60, 1.5, -82],
-      "rotation": [0, 0.6, 0],
-      "material": { "color": "#81d4fa" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_stack_top",
-      "type": "box",
-      "size": [3, 1, 3],
-      "position": [60, 2.5, -82],
-      "rotation": [0, 0.9, 0],
-      "material": { "color": "#b3e5fc" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_catwalk",
-      "type": "box",
-      "size": [3, 0.5, 22],
-      "position": [84, 6, -70],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#29b6f6" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_catwalk_support_1",
-      "type": "box",
-      "size": [0.6, 6, 0.6],
-      "position": [84, 3, -60],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#4fc3f7" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_catwalk_support_2",
-      "type": "box",
-      "size": [0.6, 6, 0.6],
-      "position": [84, 3, -80],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#4fc3f7" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_truck_body",
-      "type": "box",
-      "size": [10, 3.5, 4],
-      "position": [74, 1.75, -88],
-      "rotation": [0, 0.79, 0],
-      "material": { "color": "#0288d1" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_truck_cab",
-      "type": "box",
-      "size": [4, 2.5, 4],
-      "position": [69, 1.25, -92],
-      "rotation": [0, 0.79, 0],
-      "material": { "color": "#01579b" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_container_1",
-      "type": "box",
-      "size": [14, 3, 5],
-      "position": [56, 1.5, -88],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#039be5" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_container_2",
-      "type": "box",
-      "size": [12, 3, 5],
-      "position": [52, 1.5, -78],
-      "rotation": [0, 1.57, 0],
-      "material": { "color": "#0277bd" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_sniper_perch",
-      "type": "box",
-      "size": [8, 8, 8],
-      "position": [90, 4, -90],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#003d80" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_ramp_1",
-      "type": "box",
-      "size": [5, 0.8, 5],
-      "position": [70, 0.4, -58],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#42a5f5" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_ramp_2",
-      "type": "box",
-      "size": [5, 1.6, 5],
-      "position": [75, 0.8, -58],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#42a5f5" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_ramp_3",
-      "type": "box",
-      "size": [5, 2.4, 5],
-      "position": [80, 1.2, -58],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#42a5f5" },
-      "collidable": true
-    },
-    {
-      "id": "t2_ground_hq_ramp_4",
-      "type": "box",
-      "size": [5, 3.2, 5],
-      "position": [85, 1.6, -58],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#42a5f5" },
-      "collidable": true
-    },
-    {
-      "id": "mid_tower_base",
-      "type": "box",
-      "size": [16, 5, 16],
-      "position": [-40, 2.5, -40],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#546e7a" },
-      "collidable": true
-    },
-    {
-      "id": "mid_tower_mid",
-      "type": "box",
-      "size": [10, 4, 10],
-      "position": [-40, 7, -40],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#78909c" },
-      "collidable": true
-    },
-    {
-      "id": "mid_tower_top",
-      "type": "box",
-      "size": [6, 2, 6],
-      "position": [-40, 10, -40],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#90a4ae" },
-      "collidable": true
-    },
-    {
-      "id": "mid_tower_ramp_1",
-      "type": "box",
-      "size": [4, 1, 8],
-      "position": [-30, 0.5, -30],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#607d8b" },
-      "collidable": true
-    },
-    {
-      "id": "mid_tower_ramp_2",
-      "type": "box",
-      "size": [4, 2, 8],
-      "position": [-33, 1, -33],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#607d8b" },
-      "collidable": true
-    },
-    {
-      "id": "mid_tower_ramp_3",
-      "type": "box",
-      "size": [4, 3, 8],
-      "position": [-36, 1.5, -36],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#607d8b" },
-      "collidable": true
-    },
-    {
-      "id": "mid_tower_ramp_4",
-      "type": "box",
-      "size": [4, 4, 8],
-      "position": [-39, 2, -39],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#607d8b" },
-      "collidable": true
-    },
-    {
-      "id": "alley_ne_wall_a",
-      "type": "box",
-      "size": [22, 8, 2],
-      "position": [50, 4, -50],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#455a64" },
-      "collidable": true
-    },
-    {
-      "id": "alley_ne_wall_b",
-      "type": "box",
-      "size": [2, 8, 22],
-      "position": [60, 4, -40],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#455a64" },
-      "collidable": true
-    },
-    {
-      "id": "alley_ne_cover_1",
-      "type": "box",
-      "size": [5, 1.2, 3],
-      "position": [44, 0.6, -44],
-      "rotation": [0, 0.3, 0],
-      "material": { "color": "#607d8b" },
-      "collidable": true
-    },
-    {
-      "id": "alley_ne_cover_2",
-      "type": "box",
-      "size": [3, 2.4, 3],
-      "position": [54, 1.2, -54],
-      "rotation": [0, -0.4, 0],
-      "material": { "color": "#78909c" },
-      "collidable": true
-    },
-    {
-      "id": "alley_ne_crate_stack",
-      "type": "box",
-      "size": [4, 4, 4],
-      "position": [62, 2, -62],
-      "rotation": [0, 0.6, 0],
-      "material": { "color": "#546e7a" },
-      "collidable": true
-    },
-    {
-      "id": "alley_sw_wall_a",
-      "type": "box",
-      "size": [22, 8, 2],
-      "position": [-50, 4, 50],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#455a64" },
-      "collidable": true
-    },
-    {
-      "id": "alley_sw_wall_b",
-      "type": "box",
-      "size": [2, 8, 22],
-      "position": [-60, 4, 40],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#455a64" },
-      "collidable": true
-    },
-    {
-      "id": "alley_sw_cover_1",
-      "type": "box",
-      "size": [5, 1.2, 3],
-      "position": [-44, 0.6, 44],
-      "rotation": [0, 0.3, 0],
-      "material": { "color": "#607d8b" },
-      "collidable": true
-    },
-    {
-      "id": "alley_sw_cover_2",
-      "type": "box",
-      "size": [3, 2.4, 3],
-      "position": [-54, 1.2, 54],
-      "rotation": [0, -0.4, 0],
-      "material": { "color": "#78909c" },
-      "collidable": true
-    },
-    {
-      "id": "alley_sw_crate_stack",
-      "type": "box",
-      "size": [4, 4, 4],
-      "position": [-62, 2, 62],
-      "rotation": [0, 0.6, 0],
-      "material": { "color": "#546e7a" },
-      "collidable": true
-    },
-    {
-      "id": "mid_container_maze_ne_1",
-      "type": "box",
-      "size": [12, 3, 4],
-      "position": [36, 1.5, -20],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#8d6e63" },
-      "collidable": true
-    },
-    {
-      "id": "mid_container_maze_ne_2",
-      "type": "box",
-      "size": [12, 3, 4],
-      "position": [20, 1.5, -36],
-      "rotation": [0, -0.785, 0],
-      "material": { "color": "#6d4c41" },
-      "collidable": true
-    },
-    {
-      "id": "mid_container_maze_sw_1",
-      "type": "box",
-      "size": [12, 3, 4],
-      "position": [-36, 1.5, 20],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#8d6e63" },
-      "collidable": true
-    },
-    {
-      "id": "mid_container_maze_sw_2",
-      "type": "box",
-      "size": [12, 3, 4],
-      "position": [-20, 1.5, 36],
-      "rotation": [0, -0.785, 0],
-      "material": { "color": "#6d4c41" },
-      "collidable": true
-    },
-    {
-      "id": "mid_low_wall_ne",
-      "type": "box",
-      "size": [18, 1, 1],
-      "position": [38, 0.5, -38],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#cfd8dc" },
-      "collidable": true
-    },
-    {
-      "id": "mid_low_wall_sw",
-      "type": "box",
-      "size": [18, 1, 1],
-      "position": [-38, 0.5, 38],
-      "rotation": [0, 0.785, 0],
-      "material": { "color": "#cfd8dc" },
-      "collidable": true
-    },
-    {
-      "id": "decor_light_post_ne_1",
-      "type": "box",
-      "size": [0.3, 7, 0.3],
-      "position": [40, 3.5, -20],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#ffcc80" },
-      "collidable": false
-    },
-    {
-      "id": "decor_light_post_sw_1",
-      "type": "box",
-      "size": [0.3, 7, 0.3],
-      "position": [-40, 3.5, 20],
-      "rotation": [0, 0, 0],
-      "material": { "color": "#ffcc80" },
-      "collidable": false
-    },
-    {
-      "id": "decor_barrel_ne_1",
-      "type": "box",
-      "size": [1.2, 2, 1.2],
-      "position": [46, 1, -30],
-      "rotation": [0, 0.2, 0],
-      "material": { "color": "#6d4c41" },
-      "collidable": true
-    },
-    {
-      "id": "decor_barrel_sw_1",
-      "type": "box",
-      "size": [1.2, 2, 1.2],
-      "position": [-46, 1, 30],
-      "rotation": [0, 0.2, 0],
-      "material": { "color": "#6d4c41" },
-      "collidable": true
-    }
-  ],
-  "powerups": [
-    { "id": "pu_center_health", "type": "health", "position": [0, 0.5, 0], "respawnTime": 25, "amount": 100 },
-    { "id": "pu_center_ammo_n", "type": "ammo", "position": [0, 0.5, -14], "respawnTime": 12, "amount": 40 },
-    { "id": "pu_center_ammo_s", "type": "ammo", "position": [0, 0.5, 14], "respawnTime": 12, "amount": 40 },
-    { "id": "pu_center_ammo_e", "type": "ammo", "position": [14, 0.5, 0], "respawnTime": 12, "amount": 40 },
-    { "id": "pu_center_ammo_w", "type": "ammo", "position": [-14, 0.5, 0], "respawnTime": 12, "amount": 40 },
-    { "id": "pu_skyway_center_health", "type": "health", "position": [0, 10.5, 0], "respawnTime": 35, "amount": 100 },
-    { "id": "pu_skyway_n_ammo", "type": "ammo", "position": [0, 10.5, -30], "respawnTime": 15, "amount": 40 },
-    { "id": "pu_skyway_s_ammo", "type": "ammo", "position": [0, 10.5, 30], "respawnTime": 15, "amount": 40 },
-    { "id": "pu_skyway_e_ammo", "type": "ammo", "position": [30, 10.5, 0], "respawnTime": 15, "amount": 40 },
-    { "id": "pu_skyway_w_ammo", "type": "ammo", "position": [-30, 10.5, 0], "respawnTime": 15, "amount": 40 },
-    { "id": "pu_skyway_platform_n_health", "type": "health", "position": [0, 10.5, -70], "respawnTime": 25, "amount": 50 },
-    { "id": "pu_skyway_platform_s_health", "type": "health", "position": [0, 10.5, 70], "respawnTime": 25, "amount": 50 },
-    { "id": "pu_skyway_platform_e_health", "type": "health", "position": [70, 10.5, 0], "respawnTime": 25, "amount": 50 },
-    { "id": "pu_skyway_platform_w_health", "type": "health", "position": [-70, 10.5, 0], "respawnTime": 25, "amount": 50 },
-    { "id": "pu_t1_hq_health", "type": "health", "position": [-70, 0.5, 70], "respawnTime": 20, "amount": 50 },
-    { "id": "pu_t2_hq_health", "type": "health", "position": [70, 0.5, -70], "respawnTime": 20, "amount": 50 },
-    { "id": "pu_mid_tower_health", "type": "health", "position": [-40, 10.5, -40], "respawnTime": 35, "amount": 100 },
-    { "id": "pu_t1_sniper_ammo", "type": "ammo", "position": [-90, 8.5, 90], "respawnTime": 25, "amount": 60 },
-    { "id": "pu_t2_sniper_ammo", "type": "ammo", "position": [90, 8.5, -90], "respawnTime": 25, "amount": 60 },
-    { "id": "pu_alley_ne_ammo", "type": "ammo", "position": [50, 0.5, -50], "respawnTime": 15, "amount": 30 },
-    { "id": "pu_alley_sw_ammo", "type": "ammo", "position": [-50, 0.5, 50], "respawnTime": 15, "amount": 30 }
-  ]
+    "meta": {
+        "name": "custom_map_skyway_hub",
+        "version": 4
+    },
+    "spawnPoints": [
+        {
+            "id": "sp_center_1",
+            "position": [
+                0,
+                1.6,
+                0
+            ],
+            "rotation": 0
+        },
+        {
+            "id": "sp_center_2",
+            "position": [
+                -8,
+                1.6,
+                -8
+            ],
+            "rotation": 0.785
+        },
+        {
+            "id": "sp_center_3",
+            "position": [
+                8,
+                1.6,
+                8
+            ],
+            "rotation": -2.356
+        },
+        {
+            "id": "sp_center_4",
+            "position": [
+                -8,
+                1.6,
+                8
+            ],
+            "rotation": 2.356
+        },
+        {
+            "id": "sp_center_5",
+            "position": [
+                8,
+                1.6,
+                -8
+            ],
+            "rotation": -0.785
+        },
+        {
+            "id": "sp_center_6",
+            "position": [
+                0,
+                1.6,
+                12
+            ],
+            "rotation": 3.1416
+        },
+        {
+            "id": "sp_center_7",
+            "position": [
+                0,
+                1.6,
+                -12
+            ],
+            "rotation": 0
+        },
+        {
+            "id": "sp_center_8",
+            "position": [
+                12,
+                1.6,
+                0
+            ],
+            "rotation": 1.5708
+        }
+    ],
+    "meshes": [
+        {
+            "id": "ground_main",
+            "type": "plane",
+            "size": [
+                200,
+                200
+            ],
+            "position": [
+                0,
+                0,
+                0
+            ],
+            "rotation": [
+                -1.5708,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3b5a2a"
+            },
+            "collidable": false
+        },
+        {
+            "id": "ground_center_hub",
+            "type": "plane",
+            "size": [
+                40,
+                40
+            ],
+            "position": [
+                0,
+                0.03,
+                0
+            ],
+            "rotation": [
+                -1.5708,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#7a8b6a"
+            },
+            "collidable": false
+        },
+        {
+            "id": "ground_center_marking",
+            "type": "plane",
+            "size": [
+                24,
+                24
+            ],
+            "position": [
+                0,
+                0.05,
+                0
+            ],
+            "rotation": [
+                -1.5708,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9aa88a"
+            },
+            "collidable": false
+        },
+        {
+            "id": "border_wall_s",
+            "type": "box",
+            "size": [
+                200,
+                20,
+                3
+            ],
+            "position": [
+                0,
+                10,
+                100
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#1f2a30"
+            },
+            "collidable": true
+        },
+        {
+            "id": "border_wall_n",
+            "type": "box",
+            "size": [
+                200,
+                20,
+                3
+            ],
+            "position": [
+                0,
+                10,
+                -100
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#1f2a30"
+            },
+            "collidable": true
+        },
+        {
+            "id": "border_wall_w",
+            "type": "box",
+            "size": [
+                3,
+                20,
+                200
+            ],
+            "position": [
+                -100,
+                10,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#1f2a30"
+            },
+            "collidable": true
+        },
+        {
+            "id": "border_wall_e",
+            "type": "box",
+            "size": [
+                3,
+                20,
+                200
+            ],
+            "position": [
+                100,
+                10,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#1f2a30"
+            },
+            "collidable": true
+        },
+        {
+            "id": "hub_edge_cover_nw",
+            "type": "box",
+            "size": [
+                10,
+                1.2,
+                2
+            ],
+            "position": [
+                -20,
+                0.6,
+                -20
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#a0a8a0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "hub_edge_cover_ne",
+            "type": "box",
+            "size": [
+                10,
+                1.2,
+                2
+            ],
+            "position": [
+                20,
+                0.6,
+                -20
+            ],
+            "rotation": [
+                0,
+                -0.785,
+                0
+            ],
+            "material": {
+                "color": "#a0a8a0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "hub_edge_cover_sw",
+            "type": "box",
+            "size": [
+                10,
+                1.2,
+                2
+            ],
+            "position": [
+                -20,
+                0.6,
+                20
+            ],
+            "rotation": [
+                0,
+                -0.785,
+                0
+            ],
+            "material": {
+                "color": "#a0a8a0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "hub_edge_cover_se",
+            "type": "box",
+            "size": [
+                10,
+                1.2,
+                2
+            ],
+            "position": [
+                20,
+                0.6,
+                20
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#a0a8a0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "hub_lamp_post_n",
+            "type": "box",
+            "size": [
+                0.3,
+                7,
+                0.3
+            ],
+            "position": [
+                0,
+                3.5,
+                -19
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#ffcc80"
+            },
+            "collidable": false
+        },
+        {
+            "id": "hub_lamp_post_s",
+            "type": "box",
+            "size": [
+                0.3,
+                7,
+                0.3
+            ],
+            "position": [
+                0,
+                3.5,
+                19
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#ffcc80"
+            },
+            "collidable": false
+        },
+        {
+            "id": "hub_lamp_post_e",
+            "type": "box",
+            "size": [
+                0.3,
+                7,
+                0.3
+            ],
+            "position": [
+                19,
+                3.5,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#ffcc80"
+            },
+            "collidable": false
+        },
+        {
+            "id": "hub_lamp_post_w",
+            "type": "box",
+            "size": [
+                0.3,
+                7,
+                0.3
+            ],
+            "position": [
+                -19,
+                3.5,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#ffcc80"
+            },
+            "collidable": false
+        },
+        {
+            "id": "skyway_deck_ns",
+            "type": "box",
+            "size": [
+                8,
+                0.5,
+                120
+            ],
+            "position": [
+                0,
+                10,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_deck_ew",
+            "type": "box",
+            "size": [
+                120,
+                0.5,
+                8
+            ],
+            "position": [
+                0,
+                10,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_rail_ns_w",
+            "type": "box",
+            "size": [
+                0.4,
+                1.2,
+                120
+            ],
+            "position": [
+                -4.2,
+                10.85,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9fa8da"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_rail_ns_e",
+            "type": "box",
+            "size": [
+                0.4,
+                1.2,
+                120
+            ],
+            "position": [
+                4.2,
+                10.85,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9fa8da"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_rail_ew_n",
+            "type": "box",
+            "size": [
+                120,
+                1.2,
+                0.4
+            ],
+            "position": [
+                0,
+                10.85,
+                -4.2
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9fa8da"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_rail_ew_s",
+            "type": "box",
+            "size": [
+                120,
+                1.2,
+                0.4
+            ],
+            "position": [
+                0,
+                10.85,
+                4.2
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9fa8da"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_pillar_n1",
+            "type": "box",
+            "size": [
+                0.8,
+                10,
+                0.8
+            ],
+            "position": [
+                0,
+                5,
+                -40
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3f51b5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_pillar_n2",
+            "type": "box",
+            "size": [
+                0.8,
+                10,
+                0.8
+            ],
+            "position": [
+                0,
+                5,
+                -80
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3f51b5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_pillar_s1",
+            "type": "box",
+            "size": [
+                0.8,
+                10,
+                0.8
+            ],
+            "position": [
+                0,
+                5,
+                40
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3f51b5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_pillar_s2",
+            "type": "box",
+            "size": [
+                0.8,
+                10,
+                0.8
+            ],
+            "position": [
+                0,
+                5,
+                80
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3f51b5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_pillar_e1",
+            "type": "box",
+            "size": [
+                0.8,
+                10,
+                0.8
+            ],
+            "position": [
+                40,
+                5,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3f51b5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_pillar_e2",
+            "type": "box",
+            "size": [
+                0.8,
+                10,
+                0.8
+            ],
+            "position": [
+                80,
+                5,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3f51b5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_pillar_w1",
+            "type": "box",
+            "size": [
+                0.8,
+                10,
+                0.8
+            ],
+            "position": [
+                -40,
+                5,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3f51b5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_pillar_w2",
+            "type": "box",
+            "size": [
+                0.8,
+                10,
+                0.8
+            ],
+            "position": [
+                -80,
+                5,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3f51b5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_cover_ns_1",
+            "type": "box",
+            "size": [
+                3,
+                1.2,
+                2
+            ],
+            "position": [
+                -2,
+                10.85,
+                -30
+            ],
+            "rotation": [
+                0,
+                0.4,
+                0
+            ],
+            "material": {
+                "color": "#7986cb"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_cover_ns_2",
+            "type": "box",
+            "size": [
+                3,
+                1.2,
+                2
+            ],
+            "position": [
+                2,
+                10.85,
+                -10
+            ],
+            "rotation": [
+                0,
+                -0.3,
+                0
+            ],
+            "material": {
+                "color": "#7986cb"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_cover_ns_3",
+            "type": "box",
+            "size": [
+                3,
+                1.2,
+                2
+            ],
+            "position": [
+                -2,
+                10.85,
+                12
+            ],
+            "rotation": [
+                0,
+                0.5,
+                0
+            ],
+            "material": {
+                "color": "#7986cb"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_cover_ns_4",
+            "type": "box",
+            "size": [
+                3,
+                1.2,
+                2
+            ],
+            "position": [
+                2,
+                10.85,
+                34
+            ],
+            "rotation": [
+                0,
+                -0.6,
+                0
+            ],
+            "material": {
+                "color": "#7986cb"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_cover_ew_1",
+            "type": "box",
+            "size": [
+                2,
+                1.2,
+                3
+            ],
+            "position": [
+                -34,
+                10.85,
+                -2
+            ],
+            "rotation": [
+                0,
+                0.2,
+                0
+            ],
+            "material": {
+                "color": "#7986cb"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_cover_ew_2",
+            "type": "box",
+            "size": [
+                2,
+                1.2,
+                3
+            ],
+            "position": [
+                -12,
+                10.85,
+                2
+            ],
+            "rotation": [
+                0,
+                0.7,
+                0
+            ],
+            "material": {
+                "color": "#7986cb"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_cover_ew_3",
+            "type": "box",
+            "size": [
+                2,
+                1.2,
+                3
+            ],
+            "position": [
+                14,
+                10.85,
+                -2
+            ],
+            "rotation": [
+                0,
+                -0.4,
+                0
+            ],
+            "material": {
+                "color": "#7986cb"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_cover_ew_4",
+            "type": "box",
+            "size": [
+                2,
+                1.2,
+                3
+            ],
+            "position": [
+                36,
+                10.85,
+                2
+            ],
+            "rotation": [
+                0,
+                -0.2,
+                0
+            ],
+            "material": {
+                "color": "#7986cb"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_light_ns_1",
+            "type": "box",
+            "size": [
+                0.3,
+                0.3,
+                0.3
+            ],
+            "position": [
+                3.8,
+                11.3,
+                -40
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#fff59d"
+            },
+            "collidable": false
+        },
+        {
+            "id": "skyway_light_ns_2",
+            "type": "box",
+            "size": [
+                0.3,
+                0.3,
+                0.3
+            ],
+            "position": [
+                -3.8,
+                11.3,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#fff59d"
+            },
+            "collidable": false
+        },
+        {
+            "id": "skyway_light_ns_3",
+            "type": "box",
+            "size": [
+                0.3,
+                0.3,
+                0.3
+            ],
+            "position": [
+                3.8,
+                11.3,
+                40
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#fff59d"
+            },
+            "collidable": false
+        },
+        {
+            "id": "skyway_light_ew_1",
+            "type": "box",
+            "size": [
+                0.3,
+                0.3,
+                0.3
+            ],
+            "position": [
+                -40,
+                11.3,
+                3.8
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#fff59d"
+            },
+            "collidable": false
+        },
+        {
+            "id": "skyway_light_ew_2",
+            "type": "box",
+            "size": [
+                0.3,
+                0.3,
+                0.3
+            ],
+            "position": [
+                0,
+                11.3,
+                -3.8
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#fff59d"
+            },
+            "collidable": false
+        },
+        {
+            "id": "skyway_light_ew_3",
+            "type": "box",
+            "size": [
+                0.3,
+                0.3,
+                0.3
+            ],
+            "position": [
+                40,
+                11.3,
+                -3.8
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#fff59d"
+            },
+            "collidable": false
+        },
+        {
+            "id": "skyway_access_n_tower",
+            "type": "box",
+            "size": [
+                8,
+                10,
+                8
+            ],
+            "position": [
+                0,
+                5,
+                -70
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3949ab"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_n_ramp_1",
+            "type": "box",
+            "size": [
+                8,
+                1.25,
+                4
+            ],
+            "position": [
+                0,
+                0.625,
+                -60
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_n_ramp_2",
+            "type": "box",
+            "size": [
+                8,
+                2.5,
+                4
+            ],
+            "position": [
+                0,
+                1.25,
+                -56
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_n_ramp_3",
+            "type": "box",
+            "size": [
+                8,
+                3.75,
+                4
+            ],
+            "position": [
+                0,
+                1.875,
+                -52
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_n_ramp_4",
+            "type": "box",
+            "size": [
+                8,
+                5,
+                4
+            ],
+            "position": [
+                0,
+                2.5,
+                -48
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_n_ramp_5",
+            "type": "box",
+            "size": [
+                8,
+                6.25,
+                4
+            ],
+            "position": [
+                0,
+                3.125,
+                -44
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_n_ramp_6",
+            "type": "box",
+            "size": [
+                8,
+                7.5,
+                4
+            ],
+            "position": [
+                0,
+                3.75,
+                -40
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_n_ramp_7",
+            "type": "box",
+            "size": [
+                8,
+                8.75,
+                4
+            ],
+            "position": [
+                0,
+                4.375,
+                -36
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_n_ramp_8",
+            "type": "box",
+            "size": [
+                8,
+                10,
+                4
+            ],
+            "position": [
+                0,
+                5,
+                -32
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_s_tower",
+            "type": "box",
+            "size": [
+                8,
+                10,
+                8
+            ],
+            "position": [
+                0,
+                5,
+                70
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3949ab"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_s_ramp_1",
+            "type": "box",
+            "size": [
+                8,
+                1.25,
+                4
+            ],
+            "position": [
+                0,
+                0.625,
+                60
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_s_ramp_2",
+            "type": "box",
+            "size": [
+                8,
+                2.5,
+                4
+            ],
+            "position": [
+                0,
+                1.25,
+                56
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_s_ramp_3",
+            "type": "box",
+            "size": [
+                8,
+                3.75,
+                4
+            ],
+            "position": [
+                0,
+                1.875,
+                52
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_s_ramp_4",
+            "type": "box",
+            "size": [
+                8,
+                5,
+                4
+            ],
+            "position": [
+                0,
+                2.5,
+                48
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_s_ramp_5",
+            "type": "box",
+            "size": [
+                8,
+                6.25,
+                4
+            ],
+            "position": [
+                0,
+                3.125,
+                44
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_s_ramp_6",
+            "type": "box",
+            "size": [
+                8,
+                7.5,
+                4
+            ],
+            "position": [
+                0,
+                3.75,
+                40
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_s_ramp_7",
+            "type": "box",
+            "size": [
+                8,
+                8.75,
+                4
+            ],
+            "position": [
+                0,
+                4.375,
+                36
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_s_ramp_8",
+            "type": "box",
+            "size": [
+                8,
+                10,
+                4
+            ],
+            "position": [
+                0,
+                5,
+                32
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_e_tower",
+            "type": "box",
+            "size": [
+                8,
+                10,
+                8
+            ],
+            "position": [
+                70,
+                5,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3949ab"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_e_ramp_1",
+            "type": "box",
+            "size": [
+                4,
+                1.25,
+                8
+            ],
+            "position": [
+                60,
+                0.625,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_e_ramp_2",
+            "type": "box",
+            "size": [
+                4,
+                2.5,
+                8
+            ],
+            "position": [
+                56,
+                1.25,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_e_ramp_3",
+            "type": "box",
+            "size": [
+                4,
+                3.75,
+                8
+            ],
+            "position": [
+                52,
+                1.875,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_e_ramp_4",
+            "type": "box",
+            "size": [
+                4,
+                5,
+                8
+            ],
+            "position": [
+                48,
+                2.5,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_e_ramp_5",
+            "type": "box",
+            "size": [
+                4,
+                6.25,
+                8
+            ],
+            "position": [
+                44,
+                3.125,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_e_ramp_6",
+            "type": "box",
+            "size": [
+                4,
+                7.5,
+                8
+            ],
+            "position": [
+                40,
+                3.75,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_e_ramp_7",
+            "type": "box",
+            "size": [
+                4,
+                8.75,
+                8
+            ],
+            "position": [
+                36,
+                4.375,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_e_ramp_8",
+            "type": "box",
+            "size": [
+                4,
+                10,
+                8
+            ],
+            "position": [
+                32,
+                5,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_w_tower",
+            "type": "box",
+            "size": [
+                8,
+                10,
+                8
+            ],
+            "position": [
+                -70,
+                5,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#3949ab"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_w_ramp_1",
+            "type": "box",
+            "size": [
+                4,
+                1.25,
+                8
+            ],
+            "position": [
+                -60,
+                0.625,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_w_ramp_2",
+            "type": "box",
+            "size": [
+                4,
+                2.5,
+                8
+            ],
+            "position": [
+                -56,
+                1.25,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_w_ramp_3",
+            "type": "box",
+            "size": [
+                4,
+                3.75,
+                8
+            ],
+            "position": [
+                -52,
+                1.875,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_w_ramp_4",
+            "type": "box",
+            "size": [
+                4,
+                5,
+                8
+            ],
+            "position": [
+                -48,
+                2.5,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_w_ramp_5",
+            "type": "box",
+            "size": [
+                4,
+                6.25,
+                8
+            ],
+            "position": [
+                -44,
+                3.125,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_w_ramp_6",
+            "type": "box",
+            "size": [
+                4,
+                7.5,
+                8
+            ],
+            "position": [
+                -40,
+                3.75,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_w_ramp_7",
+            "type": "box",
+            "size": [
+                4,
+                8.75,
+                8
+            ],
+            "position": [
+                -36,
+                4.375,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_access_w_ramp_8",
+            "type": "box",
+            "size": [
+                4,
+                10,
+                8
+            ],
+            "position": [
+                -32,
+                5,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#5c6bc0"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_platform_n",
+            "type": "box",
+            "size": [
+                12,
+                0.5,
+                12
+            ],
+            "position": [
+                0,
+                10,
+                -70
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#7986cb"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_platform_s",
+            "type": "box",
+            "size": [
+                12,
+                0.5,
+                12
+            ],
+            "position": [
+                0,
+                10,
+                70
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#7986cb"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_platform_e",
+            "type": "box",
+            "size": [
+                12,
+                0.5,
+                12
+            ],
+            "position": [
+                70,
+                10,
+                0
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#7986cb"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_platform_w",
+            "type": "box",
+            "size": [
+                12,
+                0.5,
+                12
+            ],
+            "position": [
+                -70,
+                10,
+                0
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#7986cb"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_platform_rail_n_1",
+            "type": "box",
+            "size": [
+                12,
+                1.2,
+                0.4
+            ],
+            "position": [
+                0,
+                10.85,
+                -75.8
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9fa8da"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_platform_rail_n_2",
+            "type": "box",
+            "size": [
+                12,
+                1.2,
+                0.4
+            ],
+            "position": [
+                0,
+                10.85,
+                -64.2
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9fa8da"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_platform_rail_s_1",
+            "type": "box",
+            "size": [
+                12,
+                1.2,
+                0.4
+            ],
+            "position": [
+                0,
+                10.85,
+                75.8
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9fa8da"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_platform_rail_s_2",
+            "type": "box",
+            "size": [
+                12,
+                1.2,
+                0.4
+            ],
+            "position": [
+                0,
+                10.85,
+                64.2
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9fa8da"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_platform_rail_e_1",
+            "type": "box",
+            "size": [
+                0.4,
+                1.2,
+                12
+            ],
+            "position": [
+                75.8,
+                10.85,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9fa8da"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_platform_rail_e_2",
+            "type": "box",
+            "size": [
+                0.4,
+                1.2,
+                12
+            ],
+            "position": [
+                64.2,
+                10.85,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9fa8da"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_platform_rail_w_1",
+            "type": "box",
+            "size": [
+                0.4,
+                1.2,
+                12
+            ],
+            "position": [
+                -75.8,
+                10.85,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9fa8da"
+            },
+            "collidable": true
+        },
+        {
+            "id": "skyway_platform_rail_w_2",
+            "type": "box",
+            "size": [
+                0.4,
+                1.2,
+                12
+            ],
+            "position": [
+                -64.2,
+                10.85,
+                0
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#9fa8da"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_wall_a",
+            "type": "box",
+            "size": [
+                26,
+                10,
+                2
+            ],
+            "position": [
+                -70,
+                5,
+                70
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#b71c1c"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_wall_b",
+            "type": "box",
+            "size": [
+                2,
+                10,
+                26
+            ],
+            "position": [
+                -70,
+                5,
+                82
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#b71c1c"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_wall_c",
+            "type": "box",
+            "size": [
+                20,
+                10,
+                2
+            ],
+            "position": [
+                -82,
+                5,
+                60
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#8e0000"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_cover_1",
+            "type": "box",
+            "size": [
+                8,
+                1.2,
+                4
+            ],
+            "position": [
+                -64,
+                0.6,
+                64
+            ],
+            "rotation": [
+                0,
+                0.5,
+                0
+            ],
+            "material": {
+                "color": "#ef5350"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_cover_2",
+            "type": "box",
+            "size": [
+                4,
+                2.4,
+                4
+            ],
+            "position": [
+                -78,
+                1.2,
+                74
+            ],
+            "rotation": [
+                0,
+                -0.3,
+                0
+            ],
+            "material": {
+                "color": "#e53935"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_stack_base",
+            "type": "box",
+            "size": [
+                5,
+                1,
+                5
+            ],
+            "position": [
+                -60,
+                0.5,
+                82
+            ],
+            "rotation": [
+                0,
+                0.3,
+                0
+            ],
+            "material": {
+                "color": "#ff7043"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_stack_mid",
+            "type": "box",
+            "size": [
+                4,
+                1,
+                4
+            ],
+            "position": [
+                -60,
+                1.5,
+                82
+            ],
+            "rotation": [
+                0,
+                0.6,
+                0
+            ],
+            "material": {
+                "color": "#ff8a65"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_stack_top",
+            "type": "box",
+            "size": [
+                3,
+                1,
+                3
+            ],
+            "position": [
+                -60,
+                2.5,
+                82
+            ],
+            "rotation": [
+                0,
+                0.9,
+                0
+            ],
+            "material": {
+                "color": "#ffab91"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_catwalk",
+            "type": "box",
+            "size": [
+                3,
+                0.5,
+                22
+            ],
+            "position": [
+                -84,
+                6,
+                70
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#e53935"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_catwalk_support_1",
+            "type": "box",
+            "size": [
+                0.6,
+                6,
+                0.6
+            ],
+            "position": [
+                -84,
+                3,
+                60
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#ff7043"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_catwalk_support_2",
+            "type": "box",
+            "size": [
+                0.6,
+                6,
+                0.6
+            ],
+            "position": [
+                -84,
+                3,
+                80
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#ff7043"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_truck_body",
+            "type": "box",
+            "size": [
+                10,
+                3.5,
+                4
+            ],
+            "position": [
+                -74,
+                1.75,
+                88
+            ],
+            "rotation": [
+                0,
+                0.79,
+                0
+            ],
+            "material": {
+                "color": "#d32f2f"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_truck_cab",
+            "type": "box",
+            "size": [
+                4,
+                2.5,
+                4
+            ],
+            "position": [
+                -69,
+                1.25,
+                92
+            ],
+            "rotation": [
+                0,
+                0.79,
+                0
+            ],
+            "material": {
+                "color": "#b71c1c"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_container_1",
+            "type": "box",
+            "size": [
+                14,
+                3,
+                5
+            ],
+            "position": [
+                -56,
+                1.5,
+                88
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#e53935"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_container_2",
+            "type": "box",
+            "size": [
+                12,
+                3,
+                5
+            ],
+            "position": [
+                -52,
+                1.5,
+                78
+            ],
+            "rotation": [
+                0,
+                1.57,
+                0
+            ],
+            "material": {
+                "color": "#c62828"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_sniper_perch",
+            "type": "box",
+            "size": [
+                8,
+                8,
+                8
+            ],
+            "position": [
+                -90,
+                4,
+                90
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#7f0000"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_ramp_1",
+            "type": "box",
+            "size": [
+                5,
+                0.8,
+                5
+            ],
+            "position": [
+                -70,
+                0.4,
+                58
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#ef5350"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_ramp_2",
+            "type": "box",
+            "size": [
+                5,
+                1.6,
+                5
+            ],
+            "position": [
+                -75,
+                0.8,
+                58
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#ef5350"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_ramp_3",
+            "type": "box",
+            "size": [
+                5,
+                2.4,
+                5
+            ],
+            "position": [
+                -80,
+                1.2,
+                58
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#ef5350"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t1_ground_hq_ramp_4",
+            "type": "box",
+            "size": [
+                5,
+                3.2,
+                5
+            ],
+            "position": [
+                -85,
+                1.6,
+                58
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#ef5350"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_wall_a",
+            "type": "box",
+            "size": [
+                26,
+                10,
+                2
+            ],
+            "position": [
+                70,
+                5,
+                -70
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#0d47a1"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_wall_b",
+            "type": "box",
+            "size": [
+                2,
+                10,
+                26
+            ],
+            "position": [
+                70,
+                5,
+                -82
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#0d47a1"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_wall_c",
+            "type": "box",
+            "size": [
+                20,
+                10,
+                2
+            ],
+            "position": [
+                82,
+                5,
+                -60
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#082f6b"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_cover_1",
+            "type": "box",
+            "size": [
+                8,
+                1.2,
+                4
+            ],
+            "position": [
+                64,
+                0.6,
+                -64
+            ],
+            "rotation": [
+                0,
+                0.5,
+                0
+            ],
+            "material": {
+                "color": "#42a5f5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_cover_2",
+            "type": "box",
+            "size": [
+                4,
+                2.4,
+                4
+            ],
+            "position": [
+                78,
+                1.2,
+                -74
+            ],
+            "rotation": [
+                0,
+                -0.3,
+                0
+            ],
+            "material": {
+                "color": "#1e88e5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_stack_base",
+            "type": "box",
+            "size": [
+                5,
+                1,
+                5
+            ],
+            "position": [
+                60,
+                0.5,
+                -82
+            ],
+            "rotation": [
+                0,
+                0.3,
+                0
+            ],
+            "material": {
+                "color": "#4fc3f7"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_stack_mid",
+            "type": "box",
+            "size": [
+                4,
+                1,
+                4
+            ],
+            "position": [
+                60,
+                1.5,
+                -82
+            ],
+            "rotation": [
+                0,
+                0.6,
+                0
+            ],
+            "material": {
+                "color": "#81d4fa"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_stack_top",
+            "type": "box",
+            "size": [
+                3,
+                1,
+                3
+            ],
+            "position": [
+                60,
+                2.5,
+                -82
+            ],
+            "rotation": [
+                0,
+                0.9,
+                0
+            ],
+            "material": {
+                "color": "#b3e5fc"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_catwalk",
+            "type": "box",
+            "size": [
+                3,
+                0.5,
+                22
+            ],
+            "position": [
+                84,
+                6,
+                -70
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#29b6f6"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_catwalk_support_1",
+            "type": "box",
+            "size": [
+                0.6,
+                6,
+                0.6
+            ],
+            "position": [
+                84,
+                3,
+                -60
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#4fc3f7"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_catwalk_support_2",
+            "type": "box",
+            "size": [
+                0.6,
+                6,
+                0.6
+            ],
+            "position": [
+                84,
+                3,
+                -80
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#4fc3f7"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_truck_body",
+            "type": "box",
+            "size": [
+                10,
+                3.5,
+                4
+            ],
+            "position": [
+                74,
+                1.75,
+                -88
+            ],
+            "rotation": [
+                0,
+                0.79,
+                0
+            ],
+            "material": {
+                "color": "#0288d1"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_truck_cab",
+            "type": "box",
+            "size": [
+                4,
+                2.5,
+                4
+            ],
+            "position": [
+                69,
+                1.25,
+                -92
+            ],
+            "rotation": [
+                0,
+                0.79,
+                0
+            ],
+            "material": {
+                "color": "#01579b"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_container_1",
+            "type": "box",
+            "size": [
+                14,
+                3,
+                5
+            ],
+            "position": [
+                56,
+                1.5,
+                -88
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#039be5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_container_2",
+            "type": "box",
+            "size": [
+                12,
+                3,
+                5
+            ],
+            "position": [
+                52,
+                1.5,
+                -78
+            ],
+            "rotation": [
+                0,
+                1.57,
+                0
+            ],
+            "material": {
+                "color": "#0277bd"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_sniper_perch",
+            "type": "box",
+            "size": [
+                8,
+                8,
+                8
+            ],
+            "position": [
+                90,
+                4,
+                -90
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#003d80"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_ramp_1",
+            "type": "box",
+            "size": [
+                5,
+                0.8,
+                5
+            ],
+            "position": [
+                70,
+                0.4,
+                -58
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#42a5f5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_ramp_2",
+            "type": "box",
+            "size": [
+                5,
+                1.6,
+                5
+            ],
+            "position": [
+                75,
+                0.8,
+                -58
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#42a5f5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_ramp_3",
+            "type": "box",
+            "size": [
+                5,
+                2.4,
+                5
+            ],
+            "position": [
+                80,
+                1.2,
+                -58
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#42a5f5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "t2_ground_hq_ramp_4",
+            "type": "box",
+            "size": [
+                5,
+                3.2,
+                5
+            ],
+            "position": [
+                85,
+                1.6,
+                -58
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#42a5f5"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_tower_base",
+            "type": "box",
+            "size": [
+                16,
+                5,
+                16
+            ],
+            "position": [
+                -40,
+                2.5,
+                -40
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#546e7a"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_tower_mid",
+            "type": "box",
+            "size": [
+                10,
+                4,
+                10
+            ],
+            "position": [
+                -40,
+                7,
+                -40
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#78909c"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_tower_top",
+            "type": "box",
+            "size": [
+                6,
+                2,
+                6
+            ],
+            "position": [
+                -40,
+                10,
+                -40
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#90a4ae"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_tower_ramp_1",
+            "type": "box",
+            "size": [
+                4,
+                1,
+                8
+            ],
+            "position": [
+                -30,
+                0.5,
+                -30
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#607d8b"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_tower_ramp_2",
+            "type": "box",
+            "size": [
+                4,
+                2,
+                8
+            ],
+            "position": [
+                -33,
+                1,
+                -33
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#607d8b"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_tower_ramp_3",
+            "type": "box",
+            "size": [
+                4,
+                3,
+                8
+            ],
+            "position": [
+                -36,
+                1.5,
+                -36
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#607d8b"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_tower_ramp_4",
+            "type": "box",
+            "size": [
+                4,
+                4,
+                8
+            ],
+            "position": [
+                -39,
+                2,
+                -39
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#607d8b"
+            },
+            "collidable": true
+        },
+        {
+            "id": "alley_ne_wall_a",
+            "type": "box",
+            "size": [
+                22,
+                8,
+                2
+            ],
+            "position": [
+                50,
+                4,
+                -50
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#455a64"
+            },
+            "collidable": true
+        },
+        {
+            "id": "alley_ne_wall_b",
+            "type": "box",
+            "size": [
+                2,
+                8,
+                22
+            ],
+            "position": [
+                60,
+                4,
+                -40
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#455a64"
+            },
+            "collidable": true
+        },
+        {
+            "id": "alley_ne_cover_1",
+            "type": "box",
+            "size": [
+                5,
+                1.2,
+                3
+            ],
+            "position": [
+                44,
+                0.6,
+                -44
+            ],
+            "rotation": [
+                0,
+                0.3,
+                0
+            ],
+            "material": {
+                "color": "#607d8b"
+            },
+            "collidable": true
+        },
+        {
+            "id": "alley_ne_cover_2",
+            "type": "box",
+            "size": [
+                3,
+                2.4,
+                3
+            ],
+            "position": [
+                54,
+                1.2,
+                -54
+            ],
+            "rotation": [
+                0,
+                -0.4,
+                0
+            ],
+            "material": {
+                "color": "#78909c"
+            },
+            "collidable": true
+        },
+        {
+            "id": "alley_ne_crate_stack",
+            "type": "box",
+            "size": [
+                4,
+                4,
+                4
+            ],
+            "position": [
+                62,
+                2,
+                -62
+            ],
+            "rotation": [
+                0,
+                0.6,
+                0
+            ],
+            "material": {
+                "color": "#546e7a"
+            },
+            "collidable": true
+        },
+        {
+            "id": "alley_sw_wall_a",
+            "type": "box",
+            "size": [
+                22,
+                8,
+                2
+            ],
+            "position": [
+                -50,
+                4,
+                50
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#455a64"
+            },
+            "collidable": true
+        },
+        {
+            "id": "alley_sw_wall_b",
+            "type": "box",
+            "size": [
+                2,
+                8,
+                22
+            ],
+            "position": [
+                -60,
+                4,
+                40
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#455a64"
+            },
+            "collidable": true
+        },
+        {
+            "id": "alley_sw_cover_1",
+            "type": "box",
+            "size": [
+                5,
+                1.2,
+                3
+            ],
+            "position": [
+                -44,
+                0.6,
+                44
+            ],
+            "rotation": [
+                0,
+                0.3,
+                0
+            ],
+            "material": {
+                "color": "#607d8b"
+            },
+            "collidable": true
+        },
+        {
+            "id": "alley_sw_cover_2",
+            "type": "box",
+            "size": [
+                3,
+                2.4,
+                3
+            ],
+            "position": [
+                -54,
+                1.2,
+                54
+            ],
+            "rotation": [
+                0,
+                -0.4,
+                0
+            ],
+            "material": {
+                "color": "#78909c"
+            },
+            "collidable": true
+        },
+        {
+            "id": "alley_sw_crate_stack",
+            "type": "box",
+            "size": [
+                4,
+                4,
+                4
+            ],
+            "position": [
+                -62,
+                2,
+                62
+            ],
+            "rotation": [
+                0,
+                0.6,
+                0
+            ],
+            "material": {
+                "color": "#546e7a"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_container_maze_ne_1",
+            "type": "box",
+            "size": [
+                12,
+                3,
+                4
+            ],
+            "position": [
+                36,
+                1.5,
+                -20
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#8d6e63"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_container_maze_ne_2",
+            "type": "box",
+            "size": [
+                12,
+                3,
+                4
+            ],
+            "position": [
+                20,
+                1.5,
+                -36
+            ],
+            "rotation": [
+                0,
+                -0.785,
+                0
+            ],
+            "material": {
+                "color": "#6d4c41"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_container_maze_sw_1",
+            "type": "box",
+            "size": [
+                12,
+                3,
+                4
+            ],
+            "position": [
+                -36,
+                1.5,
+                20
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#8d6e63"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_container_maze_sw_2",
+            "type": "box",
+            "size": [
+                12,
+                3,
+                4
+            ],
+            "position": [
+                -20,
+                1.5,
+                36
+            ],
+            "rotation": [
+                0,
+                -0.785,
+                0
+            ],
+            "material": {
+                "color": "#6d4c41"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_low_wall_ne",
+            "type": "box",
+            "size": [
+                18,
+                1,
+                1
+            ],
+            "position": [
+                38,
+                0.5,
+                -38
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#cfd8dc"
+            },
+            "collidable": true
+        },
+        {
+            "id": "mid_low_wall_sw",
+            "type": "box",
+            "size": [
+                18,
+                1,
+                1
+            ],
+            "position": [
+                -38,
+                0.5,
+                38
+            ],
+            "rotation": [
+                0,
+                0.785,
+                0
+            ],
+            "material": {
+                "color": "#cfd8dc"
+            },
+            "collidable": true
+        },
+        {
+            "id": "decor_light_post_ne_1",
+            "type": "box",
+            "size": [
+                0.3,
+                7,
+                0.3
+            ],
+            "position": [
+                40,
+                3.5,
+                -20
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#ffcc80"
+            },
+            "collidable": false
+        },
+        {
+            "id": "decor_light_post_sw_1",
+            "type": "box",
+            "size": [
+                0.3,
+                7,
+                0.3
+            ],
+            "position": [
+                -40,
+                3.5,
+                20
+            ],
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "material": {
+                "color": "#ffcc80"
+            },
+            "collidable": false
+        },
+        {
+            "id": "decor_barrel_ne_1",
+            "type": "box",
+            "size": [
+                1.2,
+                2,
+                1.2
+            ],
+            "position": [
+                46,
+                1,
+                -30
+            ],
+            "rotation": [
+                0,
+                0.2,
+                0
+            ],
+            "material": {
+                "color": "#6d4c41"
+            },
+            "collidable": true
+        },
+        {
+            "id": "decor_barrel_sw_1",
+            "type": "box",
+            "size": [
+                1.2,
+                2,
+                1.2
+            ],
+            "position": [
+                -46,
+                1,
+                30
+            ],
+            "rotation": [
+                0,
+                0.2,
+                0
+            ],
+            "material": {
+                "color": "#6d4c41"
+            },
+            "collidable": true
+        }
+    ],
+    "powerups": [
+        {
+            "id": "pu_center_health",
+            "type": "health",
+            "position": [
+                0,
+                0.5,
+                0
+            ],
+            "respawnTime": 25,
+            "amount": 100
+        },
+        {
+            "id": "pu_center_ammo_n",
+            "type": "ammo",
+            "position": [
+                0,
+                0.5,
+                -14
+            ],
+            "respawnTime": 12,
+            "amount": 40
+        },
+        {
+            "id": "pu_center_ammo_s",
+            "type": "ammo",
+            "position": [
+                0,
+                0.5,
+                14
+            ],
+            "respawnTime": 12,
+            "amount": 40
+        },
+        {
+            "id": "pu_center_ammo_e",
+            "type": "ammo",
+            "position": [
+                14,
+                0.5,
+                0
+            ],
+            "respawnTime": 12,
+            "amount": 40
+        },
+        {
+            "id": "pu_center_ammo_w",
+            "type": "ammo",
+            "position": [
+                -14,
+                0.5,
+                0
+            ],
+            "respawnTime": 12,
+            "amount": 40
+        },
+        {
+            "id": "pu_skyway_center_health",
+            "type": "health",
+            "position": [
+                0,
+                10.5,
+                0
+            ],
+            "respawnTime": 35,
+            "amount": 100
+        },
+        {
+            "id": "pu_skyway_n_ammo",
+            "type": "ammo",
+            "position": [
+                0,
+                10.5,
+                -30
+            ],
+            "respawnTime": 15,
+            "amount": 40
+        },
+        {
+            "id": "pu_skyway_s_ammo",
+            "type": "ammo",
+            "position": [
+                0,
+                10.5,
+                30
+            ],
+            "respawnTime": 15,
+            "amount": 40
+        },
+        {
+            "id": "pu_skyway_e_ammo",
+            "type": "ammo",
+            "position": [
+                30,
+                10.5,
+                0
+            ],
+            "respawnTime": 15,
+            "amount": 40
+        },
+        {
+            "id": "pu_skyway_w_ammo",
+            "type": "ammo",
+            "position": [
+                -30,
+                10.5,
+                0
+            ],
+            "respawnTime": 15,
+            "amount": 40
+        },
+        {
+            "id": "pu_skyway_platform_n_health",
+            "type": "health",
+            "position": [
+                0,
+                10.5,
+                -70
+            ],
+            "respawnTime": 25,
+            "amount": 50
+        },
+        {
+            "id": "pu_skyway_platform_s_health",
+            "type": "health",
+            "position": [
+                0,
+                10.5,
+                70
+            ],
+            "respawnTime": 25,
+            "amount": 50
+        },
+        {
+            "id": "pu_skyway_platform_e_health",
+            "type": "health",
+            "position": [
+                70,
+                10.5,
+                0
+            ],
+            "respawnTime": 25,
+            "amount": 50
+        },
+        {
+            "id": "pu_skyway_platform_w_health",
+            "type": "health",
+            "position": [
+                -70,
+                10.5,
+                0
+            ],
+            "respawnTime": 25,
+            "amount": 50
+        },
+        {
+            "id": "pu_t1_hq_health",
+            "type": "health",
+            "position": [
+                -70,
+                0.5,
+                70
+            ],
+            "respawnTime": 20,
+            "amount": 50
+        },
+        {
+            "id": "pu_t2_hq_health",
+            "type": "health",
+            "position": [
+                70,
+                0.5,
+                -70
+            ],
+            "respawnTime": 20,
+            "amount": 50
+        },
+        {
+            "id": "pu_mid_tower_health",
+            "type": "health",
+            "position": [
+                -40,
+                10.5,
+                -40
+            ],
+            "respawnTime": 35,
+            "amount": 100
+        },
+        {
+            "id": "pu_t1_sniper_ammo",
+            "type": "ammo",
+            "position": [
+                -90,
+                8.5,
+                90
+            ],
+            "respawnTime": 25,
+            "amount": 60
+        },
+        {
+            "id": "pu_t2_sniper_ammo",
+            "type": "ammo",
+            "position": [
+                90,
+                8.5,
+                -90
+            ],
+            "respawnTime": 25,
+            "amount": 60
+        },
+        {
+            "id": "pu_alley_ne_ammo",
+            "type": "ammo",
+            "position": [
+                50,
+                0.5,
+                -50
+            ],
+            "respawnTime": 15,
+            "amount": 30
+        },
+        {
+            "id": "pu_alley_sw_ammo",
+            "type": "ammo",
+            "position": [
+                -50,
+                0.5,
+                50
+            ],
+            "respawnTime": 15,
+            "amount": 30
+        }
+    ]
 }
