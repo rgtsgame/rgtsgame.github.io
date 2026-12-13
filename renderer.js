@@ -79,7 +79,7 @@ function createGrassTexture() {
 function makeNameTagSprite(name, weaponName = '') {
     const canvas = document.createElement('canvas');
     // Make the canvas wide enough to hold long names
-    canvas.width = 1024; 
+    canvas.width = 1024;
     canvas.height = 128;
     const ctx = canvas.getContext('2d');
 
@@ -87,14 +87,14 @@ function makeNameTagSprite(name, weaponName = '') {
     const displayWeapon = weaponName;
 
     ctx.font = 'bold 64px Arial';
-    
+
     // 1. Measure text widths so we can draw the background box perfectly
     const nameWidth = ctx.measureText(displayName).width;
     const dashWidth = ctx.measureText(' - ').width;
     const weaponWidth = displayWeapon ? ctx.measureText(displayWeapon).width : 0;
-    
+
     const totalWidth = nameWidth + (displayWeapon ? dashWidth + weaponWidth : 0);
-    
+
     // 2. Draw the background box dynamically based on text length
     const padding = 40;
     const boxWidth = totalWidth + padding * 2;
@@ -125,13 +125,13 @@ function makeNameTagSprite(name, weaponName = '') {
     // 4. Create the Sprite
     const tex = new THREE.CanvasTexture(canvas);
     // Make sure the texture is crisp
-    tex.minFilter = THREE.LinearFilter; 
-    
+    tex.minFilter = THREE.LinearFilter;
+
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-    
+
     // Adjust the scale of the sprite to fit your game. 
     // Because the canvas is 1024x128, the aspect ratio is 8:1. 
-    sprite.scale.set(4, 0.5, 1); 
+    sprite.scale.set(4, 0.5, 1);
     sprite.position.set(0, 2.2, 0);
 
     sprite.layers.set(NO_BLOOM_LAYER);
@@ -208,7 +208,6 @@ export function initRenderer(canvas) {
 
     const fbxLoader = new FBXLoader();
 
-    // Load Idle
     fbxLoader.load('https://rgtsgame.github.io/models/Idle.fbx', (fbx) => {
         soldierModel = fbx;
         soldierModel.scale.set(0.02, 0.02, 0.02);
@@ -221,26 +220,38 @@ export function initRenderer(canvas) {
         walkModel = fbx;
         walkModel.scale.set(0.02, 0.02, 0.02);
 
-        // --- FIX ROOT MOTION ---
         if (fbx.animations.length > 0) {
             const walkClip = fbx.animations[0];
 
-            // Filter out the position track for the root bone (Hips)
-            // This prevents the model from moving forward automatically
             walkClip.tracks = walkClip.tracks.filter(track => {
                 return !track.name.includes('mixamorigHips.position');
             });
-
-            // Optional: If the model still slides, you can also remove the rotation
-            // walkClip.tracks = walkClip.tracks.filter(track => 
-            //    !track.name.includes('mixamorigHips.quaternion')
-            // );
         }
 
         walkModel.traverse((child) => {
             if (child.isMesh) { child.castShadow = true; child.receiveShadow = true; }
         });
     });
+
+    // 地圖載入部分未完成，你幫我做 :)
+    /* gltfLoader.load('https://rgtsgame.github.io/map_arena.glb', (gltf) => {
+        const mapModel = gltf.scene;
+
+        mapModel.scale.set(1, 1, 1);
+        mapModel.position.set(0, 0, 0);
+
+        mapModel.traverse((child) => {
+            if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+
+                child.userData.isMapMesh = true;
+            }
+        });
+
+        scene.add(mapModel);
+        console.log("GLB Map loaded!");
+    }); */
 }
 
 export const gunConfigs = {
@@ -499,11 +510,11 @@ export function setRemotePlayerWeapon(id, weaponKey) {
     };
     swapGun(rp.idleGunWrapper);
     swapGun(rp.walkGunWrapper);
-    
+
     // 2. Update the Name Tag text
     // Format the weapon name to uppercase (e.g., 'ak47' -> 'AK-47')
     const weaponNames = {
-        ak47: 'AK-47', mp5: 'MP5', shotgun: 'SPAS-12', 
+        ak47: 'AK-47', mp5: 'MP5', shotgun: 'SPAS-12',
         sniper: 'AWP', pistol: 'Pistol', knife: 'Knife'
     };
     const displayWeapon = weaponNames[weaponKey] || '';
