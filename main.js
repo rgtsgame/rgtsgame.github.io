@@ -386,6 +386,8 @@ BOOTED!
 }
 
 let _lastFrame = performance.now();
+let frames = 0;
+let lastFpsUpdate = performance.now();
 
 let _lastCamPos = null;
 
@@ -408,6 +410,21 @@ function loop() {
 
     syncManager.sync();
     render();
+
+    frames++;
+    if (now - lastFpsUpdate >= 1000) {
+        const fps = Math.round(frames / ((now - lastFpsUpdate) / 1000));
+        const fpsDisplay = document.getElementById('fps-display');
+        if (fpsDisplay) {
+            fpsDisplay.innerText = `FPS: ${fps}`;
+            // Color based on performance
+            if (fps >= 55) fpsDisplay.style.color = '#4CAF50';        // Green
+            else if (fps >= 30) fpsDisplay.style.color = '#FFC107';   // Yellow
+            else fpsDisplay.style.color = '#F44336';                   // Red
+        }
+        frames = 0;
+        lastFpsUpdate = now;
+    }
 }
 
 boot();
