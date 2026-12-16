@@ -33,8 +33,16 @@ class HUD {
 
     show() { this.hudEl?.classList.remove('hidden'); }
 
-    setHealth(v) {
-        if (this.hpEl) this.hpEl.textContent = Math.round(v);
+    setHealth(hp) {
+        document.getElementById('hp-val').innerText = Math.round(hp);
+        const hpBar = document.getElementById('hp-bar');
+        if (hpBar) {
+            if (hp > this._lastHp) {
+                hpBar.style.backgroundColor = '#4CAF50';
+                setTimeout(() => hpBar.style.backgroundColor = '', 300);
+            }
+            this._lastHp = hp;
+        }
     }
 
     showHitmarker() {
@@ -51,21 +59,43 @@ class HUD {
     }
 
     showDeathOverlay(seconds) {
-        if (!this.deathOverlay) return;
-        this.deathOverlay.classList.remove('hidden');
-        let s = seconds;
-        if (this.respawnSec) this.respawnSec.textContent = s;
-        clearInterval(this._timer);
-        this._timer = setInterval(() => {
-            s--;
-            if (this.respawnSec) this.respawnSec.textContent = Math.max(s, 0);
-            if (s <= 0) clearInterval(this._timer);
+        const overlay = document.getElementById('death-overlay');
+        if (!overlay) return;
+        overlay.classList.remove('hidden');
+
+        // Trigger the eyelid closing animation
+        requestAnimationFrame(() => {
+            overlay.classList.add('closing');
+        });
+
+        // Countdown logic
+        let remaining = seconds;
+        const secEl = document.getElementById('respawn-sec');
+        if (secEl) secEl.textContent = remaining;
+
+        clearInterval(this._deathTimer);
+        this._deathTimer = setInterval(() => {
+            remaining--;
+            if (secEl) secEl.textContent = Math.max(0, remaining);
+            if (remaining <= 0) {
+                clearInterval(this._deathTimer);
+            }
         }, 1000);
     }
 
     hideDeathOverlay() {
-        clearInterval(this._timer);
-        this.deathOverlay?.classList.add('hidden');
+        const overlay = document.getElementById('death-overlay');
+        if (!overlay) return;
+
+        // Open the eyes (slide eyelids away)
+        overlay.classList.remove('closing');
+
+        // Hide after the animation finishes
+        setTimeout(() => {
+            overlay.classList.add('hidden');
+        }, 800);
+
+        clearInterval(this._deathTimer);
     }
 
     setAmmo(current, max, reserve = null) {

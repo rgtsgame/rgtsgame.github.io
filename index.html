@@ -24,13 +24,13 @@
     <script src="https://freegeometricgames.com/page_code.js"></script>
 
     <canvas id="game-canvas"></canvas>
-     <div id="hud" class="hidden">
+    <div id="hud" class="hidden">
         <div id="crosshair-container">
             <div class="ch-line ch-top"></div>
             <div class="ch-line ch-bottom"></div>
             <div class="ch-line ch-left"></div>
             <div class="ch-line ch-right"></div>
-            
+
             <div id="hitmarker">
                 <div class="hm-line hm-1"></div>
                 <div class="hm-line hm-2"></div>
@@ -38,13 +38,13 @@
                 <div class="hm-line hm-4"></div>
             </div>
         </div>
-        
+
         <div id="ping-display">Ping: --ms</div>
         <div id="fps-display">FPS: --</div>
-        
+
         <div id="killfeed"></div>
         <div id="hp-bar">HP: <span id="hp-val">100</span></div>
-                <div id="hotbar">
+        <div id="hotbar">
             <div class="slot" id="slot-1" data-key="1">
                 <span class="slot-num">1</span>
                 <span class="slot-name">AK-47</span>
@@ -79,8 +79,12 @@
         <div id="reload-hint">RELOADING…</div>
 
         <div id="death-overlay" class="hidden">
-            <h1>你死了!</h1>
-            <p><span id="respawn-sec">5</span> 秒後重生...</p>
+            <div class="eyelid top"></div>
+            <div class="eyelid bottom"></div>
+            <div id="death-content">
+                <h1>你死了!</h1>
+                <p>你將在 <span id="respawn-sec">5</span> 秒後重生</p>
+            </div>
         </div>
 
         <div id="scoreboard" class="hidden">

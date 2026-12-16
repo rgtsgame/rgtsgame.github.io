@@ -715,9 +715,9 @@ export function findRemoteIdByObject(obj) {
 export function setRemotePlayerHealth(id, health) {
     const rp = remotePlayers.get(id);
     if (!rp) return;
+    if (health < rp.targetHealth) flashRemotePlayer(id);
     rp.targetHealth = health;
     rp.healthBar?.setHealth(health);
-    flashRemotePlayer(id);
 }
 
 export function flashRemotePlayer(id) {
@@ -973,8 +973,10 @@ export function updateViewModel(time, isMoving) {
     }
 
     const recoverySpeed = 10;
-    gunRecoilPos.lerp(new THREE.Vector3(0, 0, 0), recoverySpeed * 0.016);
-    gunRecoilRot.lerp(new THREE.Vector3(0, 0, 0), recoverySpeed * 0.016);
+
+    const _zeroVec = new THREE.Vector3();
+    gunRecoilPos.lerp(_zeroVec, recoverySpeed * 0.016);
+    gunRecoilRot.lerp(_zeroVec, recoverySpeed * 0.016);
 
     targetX += gunRecoilPos.x;
     targetY += gunRecoilPos.y;
@@ -1024,7 +1026,7 @@ export function spawnBulletTracer(startPos, endPos, hitNormal, isHit, hitPoint, 
 
     if (isLocalShot) {
         if (!muzzleFlash) {
-            muzzleFlash = new THREE.PointLight(0xffaa00, 15, 10);
+            muzzleFlash = new THREE.PointLight(0xffaa00, 5, 5);
             muzzleFlash.position.set(0.25, -0.2, -0.8);
             getCamera().add(muzzleFlash);
         }

@@ -604,28 +604,100 @@ button {
     font-size: 18px;
 }
 
+/* --- DEATH SCREEN WITH EYELIDS --- */
 #death-overlay {
-    position: absolute;
+    position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.7);
+    z-index: 1000;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: #fff;
+    pointer-events: none;
+    overflow: hidden;
+    transition: backdrop-filter 0.8s ease, background 0.8s ease;
 }
 
 #death-overlay.hidden {
     display: none;
 }
 
-#death-overlay h1 {
-    font-size: 64px;
-    margin: 0;
+/* Top and bottom eyelids */
+.eyelid {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    background: #000;
+    transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-#death-overlay p {
-    font-size: 20px;
+.eyelid.top {
+    top: 0;
+    transform: translateY(-100%);
+    transform-origin: top;
+    border-bottom: 2px solid #1a1a1a;
+}
+
+.eyelid.bottom {
+    bottom: 0;
+    transform: translateY(100%);
+    transform-origin: bottom;
+    border-top: 2px solid #1a1a1a;
+}
+
+#death-overlay.closing .eyelid.top {
+    transform: translateY(0);
+}
+
+#death-overlay.closing .eyelid.bottom {
+    transform: translateY(0);
+}
+
+/* Death text */
+#death-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    color: #fff;
+    opacity: 0;
+    transition: opacity 0.6s ease 0.5s;
+}
+
+#death-overlay.closing #death-content {
+    opacity: 1;
+}
+
+#death-content h1 {
+    font-size: 4rem;
+    font-weight: 900;
+    letter-spacing: 4px;
+    color: #e53935;
+    text-shadow: 0 0 20px rgba(229, 57, 53, 0.8), 2px 2px 0 #000;
+    margin-bottom: 16px;
+    animation: pulseDeath 2s ease-in-out infinite;
+}
+
+@keyframes pulseDeath {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.05); opacity: 0.9; }
+}
+
+#death-content p {
+    font-size: 1.2rem;
+    color: #ccc;
+    font-family: monospace;
+}
+
+#respawn-sec {
+    color: #ed8e18;
+    font-weight: bold;
+    font-size: 1.5rem;
+}
+
+#death-overlay.closing {
+    backdrop-filter: blur(8px);
+    background: rgba(0, 0, 0, 0.3);
 }
 
 #scoreboard {
